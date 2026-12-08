@@ -1,0 +1,30 @@
+#version 450
+
+// PS5 Vulkan Template - the stress sample's compute fill.
+//
+// Writes a pattern over the whole storage buffer, one uvec4 at a time. The host
+// clamps the dispatch to the device's workgroup limit, so the grid-stride loop
+// covers the rest of the buffer.
+
+layout (local_size_x = 64) in;
+
+layout (binding = 0) buffer Data
+{
+	uvec4 words[];
+} data;
+
+layout (binding = 1) uniform Params
+{
+	uint elementCount;
+	uint frame;
+	uint pad0;
+	uint pad1;
+} params;
+
+void main()
+{
+	uint stride = gl_NumWorkGroups.x * gl_WorkGroupSize.x;
+	for (uint index = gl_GlobalInvocationID.x; index < params.elementCount; index += stride) {
+		data.words[index] = uvec4(index ^ params.frame, index + params.frame, ~index, params.frame);
+	}
+}
