@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 80" width="560" height="80">
+  <title>Try it live on your browser</title>
+  <defs>
+    <linearGradient id="sunset" x2="1" y2=".25">
+      <stop stop-color="#ff725c"/><stop offset=".6" stop-color="#ffac72"/><stop offset="1" stop-color="#ffcf83"/>
+    </linearGradient>
+    <clipPath id="edge"><rect x="2" y="2" width="556" height="72" rx="17"/></clipPath>
+  </defs>
+  <rect x="1" y="5" width="558" height="74" rx="18" fill="#b6463a"/>
+  <rect x="1" y="1" width="558" height="74" rx="18" fill="url(#sunset)" stroke="#ffb984" stroke-width="2"/>
+  <g clip-path="url(#edge)" stroke="#fff5db" stroke-width="1.3" opacity=".46" fill="none">
+    <path d="M-4 17 29-3 14 51-4 17 14 51 0 72 60 84 14 51 80 70 92 85M474 83l26-30 29 24 8-44 28-18-10 50-18-32-8-37 43 16M500 53l37-20 29 40-37 4"/>
+    <circle cx="14" cy="51" r="3" fill="white"/>
+    <circle cx="537" cy="33" r="3" fill="white"/>
+  </g>
+  <circle cx="53" cy="38" r="21" fill="#101933"/>
+  <path d="M48 28 63 38 48 48Z" fill="#ff9872" stroke="#ff9872" stroke-linejoin="round" stroke-width="2"/>
+  <text x="278" y="48" font-family="Arial, Liberation Sans, sans-serif" font-weight="bold" font-size="30" letter-spacing="-.65" text-anchor="middle" fill="#101933">Try it live on your browser</text>
+  <path d="M485 48 505 28m-19 0h19v19" fill="none" stroke="#101933" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

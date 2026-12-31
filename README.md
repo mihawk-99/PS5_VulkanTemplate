@@ -16,10 +16,14 @@
 </p>
 
 <p align="center">
+  <a href="https://mihawk-99.github.io/PS5_VulkanTemplate/"><img src="docs/artwork/try-live.svg" width="560" alt="Try it live on your browser"></a><br>
+  Play all 24 layouts with a controller, keyboard or touch.
+</p>
+
+<p align="center">
   <a href="#preview-on-linux"><strong>Preview&nbsp;on&nbsp;Linux</strong></a> &nbsp;·&nbsp;
   <a href="#make-a-homebrew">Create&nbsp;a&nbsp;title</a> &nbsp;·&nbsp;
   <a href="#quick-start">Build&nbsp;for&nbsp;PS5</a> &nbsp;·&nbsp;
-  <a href="website/README.md">Interactive&nbsp;showcase</a> &nbsp;·&nbsp;
   <a href="CATALOGUE.md">Visual&nbsp;catalogue</a> &nbsp;·&nbsp;
   <a href="#validation">Test&nbsp;results</a>
 </p>
