@@ -74,9 +74,16 @@ void Gallery::prepare(Kit &kit, const hui::app::Shell &shell)
 		}
 	}
 	applyFilter(0);
-	std::string saved;
-	if (!ps5_run_config().frames && hui::save::read_file(PS5_APP_ROOT "/hui/design.txt", &saved, 64)) {
-		for (size_t i = 0; i < designs.size(); i++) if (saved == designInfo[i].id) open(i);
+	if (!ps5_run_config().frames) {
+		std::string saved;
+		if (hui::save::read_file(PS5_APP_ROOT "/hui/design.txt", &saved, 64)) {
+			for (size_t i = 0; i < designs.size(); i++) if (saved == designInfo[i].id) open(i);
+		} else {
+			// Earlier versions only saved the kit's registry index. Shell has
+			// already decoded it. A new install starts on the first tile.
+			struct stat legacy{};
+			if (stat(PS5_APP_ROOT "/hui/settings.bin", &legacy) == 0) open(shell.current());
+		}
 	}
 	// Prepare the first visible page only. Other pages cache their images on demand.
 	const double began = now();

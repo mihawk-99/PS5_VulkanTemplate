@@ -18,7 +18,7 @@ Add the starter flag to `python3 ps5/tools/new-title.py ../MyTitle --name "My Ti
 | <a href="ps5/reference/uikit.paper.png"><img src="ps5/reference/uikit.paper.png" width="224" alt="Paper Library"></a> | [Paper Library](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/paper.cpp)<br>`paper` | L2/R2 filter, Square sorts, Cross opens details.<br>Filters and sort order | `--ui paper` |
 | <a href="ps5/reference/uikit.carousel.png"><img src="ps5/reference/uikit.carousel.png" width="224" alt="Cover Wheel"></a> | [Cover Wheel](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/carousel.cpp)<br>`carousel` | Spin with the left stick, Cross opens, Triangle favorites.<br>Covers and selection | `--ui carousel` |
 | <a href="ps5/reference/uikit.store.png"><img src="ps5/reference/uikit.store.png" width="224" alt="Storefront"></a> | [Storefront](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/store.cpp)<br>`store` | L2/R2 filter, Cross chooses, Square opens the cart.<br>Products and cart | `--ui store` |
-| <a href="ps5/reference/uikit.mariachii.png"><img src="ps5/reference/uikit.mariachii.png" width="224" alt="Mariachii"></a> | [Mariachii](ps5/ui/designs/mariachii.cpp)<br>`mariachii` | L1/R1 switch tabs, Square opens details, Triangle favorites, OPTIONS previews palettes.<br>7 palettes | `--ui mariachii` |
+| <a href="ps5/reference/uikit.mariachii.png"><img src="ps5/reference/uikit.mariachii.png" width="224" alt="Mariachii"></a> | [Mariachii](ps5/ui/designs/mariachii.cpp)<br>`mariachii` | L2/R2 switch tabs, Square opens details, Triangle favorites, OPTIONS previews palettes.<br>7 palettes | `--ui mariachii` |
 
 ### Games
 
@@ -26,7 +26,6 @@ Add the starter flag to `python3 ps5/tools/new-title.py ../MyTitle --name "My Ti
 | --- | --- | --- | --- |
 | <a href="ps5/reference/uikit.neon.png"><img src="ps5/reference/uikit.neon.png" width="224" alt="Neon Arcade"></a> | [Neon Arcade](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/neon.cpp)<br>`neon` | D-pad selects a track, Cross confirms.<br>Tracks and menus | `--ui neon` |
 | <a href="ps5/reference/uikit.radial.png"><img src="ps5/reference/uikit.radial.png" width="224" alt="Radial Dial"></a> | [Radial Dial](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/radial.cpp)<br>`radial` | Aim with the left stick, Cross equips.<br>Slots and equipment | `--ui radial` |
-| <a href="ps5/reference/uikit.hud.png"><img src="ps5/reference/uikit.hud.png" width="224" alt="Field HUD"></a> | [Field HUD](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/hud.cpp)<br>`hud` | D-pad selects abilities, Square heals, OPTIONS pauses.<br>Abilities and objectives | `--ui hud` |
 | <a href="ps5/reference/uikit.constellation.png"><img src="ps5/reference/uikit.constellation.png" width="224" alt="Constellation"></a> | [Constellation](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/constellation.cpp)<br>`constellation` | D-pad moves, L2/R2 zoom, Cross unlocks, Triangle refunds.<br>Nodes and unlocks | `--ui constellation` |
 | <a href="ps5/reference/uikit.trophies.png"><img src="ps5/reference/uikit.trophies.png" width="224" alt="Trophy Room"></a> | [Trophy Room](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/trophies.cpp)<br>`trophies` | L2/R2 filter, Square sorts, Triangle earns a trophy.<br>Goals and badges | `--ui trophies` |
 | <a href="ps5/reference/uikit.inventory.png"><img src="ps5/reference/uikit.inventory.png" width="224" alt="Satchel"></a> | [Satchel](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/inventory.cpp)<br>`inventory` | Cross picks up or equips, Circle puts back.<br>Items and slots | `--ui inventory` |
@@ -39,6 +38,12 @@ Add the starter flag to `python3 ps5/tools/new-title.py ../MyTitle --name "My Ti
 | <a href="ps5/reference/uikit.player.png"><img src="ps5/reference/uikit.player.png" width="224" alt="Now Playing"></a> | [Now Playing](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/player.cpp)<br>`player` | D-pad seeks five seconds, L2/R2 seek fifteen.<br>Track list and transport | `--ui player` |
 | <a href="ps5/reference/uikit.atelier.png"><img src="ps5/reference/uikit.atelier.png" width="224" alt="Atelier"></a> | [Atelier](ps5/ui/designs/atelier.cpp)<br>`atelier` | D-pad browses, Cross enlarges, Square changes inks.<br>Ink sets | `--ui atelier` |
 | <a href="ps5/reference/uikit.orrery.png"><img src="ps5/reference/uikit.orrery.png" width="224" alt="Orrery"></a> | [Orrery](ps5/ui/designs/orrery.cpp)<br>`orrery` | D-pad selects a world, Cross toggles notes, Triangle bookmarks.<br>Worlds and notes | `--ui orrery` |
+
+### HUD
+
+| Host frame | Design and source | Try this | Starter |
+| --- | --- | --- | --- |
+| <a href="ps5/reference/uikit.hud.png"><img src="ps5/reference/uikit.hud.png" width="224" alt="Field HUD"></a> | [Field HUD](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/hud.cpp)<br>`hud` | D-pad selects abilities, Square heals, OPTIONS pauses.<br>Abilities and objectives | `--ui hud` |
 
 ### Utilities
 
@@ -56,6 +61,11 @@ Add the starter flag to `python3 ps5/tools/new-title.py ../MyTitle --name "My Ti
 | --- | --- | --- | --- |
 | <a href="ps5/reference/uikit.keyboard.png"><img src="ps5/reference/uikit.keyboard.png" width="224" alt="First Run"></a> | [First Run](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/keyboard.cpp)<br>`keyboard` | Cross types, Square deletes, L2 shifts, R2 finishes.<br>Prompts and text | `--ui keyboard` |
 | <a href="ps5/reference/uikit.boot.png"><img src="ps5/reference/uikit.boot.png" width="224" alt="Launch Sequence"></a> | [Launch Sequence](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/boot.cpp)<br>`boot` | D-pad browses tips, Cross confirms.<br>Tips and transitions | `--ui boot` |
+
+### Settings
+
+| Host frame | Design and source | Try this | Starter |
+| --- | --- | --- | --- |
 | <a href="ps5/reference/uikit.settings.png"><img src="ps5/reference/uikit.settings.png" width="224" alt="Control Room"></a> | [Control Room](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/settings.cpp)<br>`settings` | L2/R2 change category, D-pad adjusts.<br>Categories and values | `--ui settings` |
 | <a href="ps5/reference/uikit.themes.png"><img src="ps5/reference/uikit.themes.png" width="224" alt="Theme Lab"></a> | [Theme Lab](https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/2188642afbcc8d84d36149124f3d9e39dc1b1a05/src/concepts/themes.cpp)<br>`themes` | L2/R2 preview themes, Cross applies.<br>30 kit themes | `--ui themes` |
 

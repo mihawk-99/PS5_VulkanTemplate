@@ -74,8 +74,8 @@ read `kit.input()`; update your screen or components with `dt` (clamp it, 0.05 s
 - A test run must draw the same frame every time: `benchmark.active` seeds the music
   shuffle with 0, the gallery takes a fresh settings folder, telemetry shows
   stand-in numbers, and time steps 1/60 s.
-- The gallery's variants (`uikit.aurora` ... `uikit.toolbox`, `samples.cpp`'s
-  `VARIANTS`) play the kit's own tour of one design; `all` runs them.
+- The gallery's variants (`uikit.aurora` ... `uikit.orrery`, from
+  `ps5/ui/designs.json`) play the kit's own tour of one design; `all` runs them. `full` also includes the gallery and title menus.
 - References: `ps5/tools/host-reference.sh --save <ids>`, after looking at the pictures.
 
 ## Changing the kit

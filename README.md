@@ -7,7 +7,9 @@
 A foundation that starts, reads the pad, draws and ends the way a console title
 must, a generator that makes a new title in one command, sixteen Vulkan samples
 to copy from, a UI kit of complete designs and themes, a test suite that checks
-every frame on the console, and agent skills for the whole stack.
+the last frame of each test on the console, and agent skills for the whole stack.
+
+[Preview on Linux](#preview-on-linux) · [Create a title](#make-a-homebrew) · [Build for PS5](#quick-start) · [Visual catalogue](CATALOGUE.md)
 
 <img src="ps5/reference/start.png" width="425" alt="Home in Tiles, with the volcano at sunset"> <img src="ps5/reference/launcher.png" width="425" alt="The illustrated Samples browser">
 
@@ -23,10 +25,30 @@ every frame on the console, and agent skills for the whole stack.
 [Themes](#the-themes) &middot;
 [How the port works](ps5/README.md) &middot;
 [The UI module](ps5/ui/README.md) &middot;
+[Roadmap](ROADMAP.md) &middot;
 [Assets](ps5/ASSETS.md) &middot;
 [For AI agents](AGENTS.md)
 
 </div>
+
+## Preview on Linux
+
+I can render a design from a checkout with a Vulkan driver, Clang 18 or newer,
+CMake, Ninja, Git, curl, zstd, flock, Python 3, NumPy and Pillow. The first
+build fetches pinned dependencies and prepares its own assets under
+`build/ps5-host/app`. It needs no console, PS5 SDK or RADV archive.
+
+```bash
+git submodule update --init external/glm
+./ps5v doctor --host
+./ps5v preview mariachii
+```
+
+The last line prints the path to a fresh PNG. Try `./ps5v list` to see the
+options, `./ps5v preview uikit --state grid` for a [pattern](ps5/ui/README.md#reusable-patterns)
+or `./ps5v test --host full` for all 46 frame comparisons. The [catalogue](CATALOGUE.md)
+links each picture to its code and controls. `themes` opens the title picker.
+`uikit.themes` opens the kit's Theme Lab.
 
 ## Why this exists
 
@@ -102,11 +124,21 @@ per sample are in [`ps5/README.md`](ps5/README.md).
 ## The designs
 
 Choose **Designs** to browse 24 interactive screens. Use the D-pad to pick
-a thumbnail, **L1** / **R1** to turn pages and **CROSS** to open it. Inside
+a thumbnail, **L1** / **R1** to turn pages and **CROSS** to open it.
+**L2** / **R2** filter by task. **SQUARE** shows the source and starter.
+**TRIANGLE** opens the [pattern library](ps5/ui/README.md#reusable-patterns). Inside
 a design, **L1** / **R1** move directly to the previous or next one.
 Hold **OPTIONS** for a second to go home.
 
 ![The first eight designs in the gallery on my PC](ps5/reference/uikit.png)
+
+| Photo shelf | Photo grid | Resumable setup |
+| --- | --- | --- |
+| ![Shelf](ps5/screenshots/patterns/shelf.png) | ![Grid](ps5/screenshots/patterns/grid.png) | ![Setup](ps5/screenshots/patterns/setup.png) |
+
+These PC renders show three of the five reusable examples. The other two let
+me inspect controls and pause or retry a simulated transfer. The
+[visual catalogue](CATALOGUE.md) has the complete screens and their sources.
 
 I added three designs to the template alongside the kit's original 21.
 These pictures are from the PC build. Each links to the screen's source.
@@ -266,7 +298,7 @@ tools:
 | On the console | Does |
 | --- | --- |
 | **Samples** | The menu of Vulkan samples: the D-pad moves, **CROSS** starts one, **OPTIONS** comes back |
-| **Designs** | **CROSS** opens a preview, **L1** / **R1** turn pages or switch designs, hold **OPTIONS** a second to go home |
+| **Designs** | **CROSS** opens a preview, **L1** / **R1** turn pages or switch designs, **L2** / **R2** filter, **SQUARE** shows details, **TRIANGLE** opens patterns, hold **OPTIONS** a second to go home |
 | **Themes** | Preview with the D-pad, change pages with **L1** / **R1** and apply with **CROSS** |
 | **CIRCLE** | Back to Home from Samples or Themes |
 
@@ -286,6 +318,12 @@ its screen is the title's own copy of the design, to change at will. Launched fr
 the home screen the title starts at once; `ps5/tools/run.sh` runs it for 300
 frames, brings its last frame back and checks klog. The title id is `PPSA` and
 five digits, unique on the console; the generator refuses those my titles use.
+
+I generate from the committed template and record its revision, the dependency
+pins and the hashes of copied foundation files in `foundation.lock.json`.
+From this checkout I can run `python3 ps5/tools/new-title.py --preview-upgrade ../MyGame`
+to see updates, local edits and conflicts. The preview writes nothing to the title.
+The program, editable screen, identity and asset manifest stay under my control.
 
 ## Use it
 
@@ -321,7 +359,10 @@ done
 
 ## Validation
 
-I built the illustrated menus for PS5 and [tested them on my PC](ps5/README.md#the-samples).
+I built the updated PS5 package. My PC passed all 46 comparisons at frame
+300 and [28 scripted gallery states](ps5/ui/states.json) at frame 150.
+I could not reach the console for this revision. I keep [current checks and
+timings](ROADMAP.md#verification) separate from the release figures.
 The hardware results below cover the previous menus.
 
 Validated on my console on 2026-10-04, with the build of release
@@ -341,7 +382,7 @@ Designs. Not verified by a person yet: how the kit's sounds and rumble feel.
 
 ```
 base/              Sascha Willems' example base class, with the PS5 hooks (VK_EXAMPLE_PS5)
-examples/          upstream's examples; the sixteen in ps5/src/samples.cpp build for the console,
+examples/          upstream's examples; the sixteen in ps5/programs.json build for the console,
                    examples/starter/ is the one new titles grow from, uikit/uioverlay/uiscreen draw with the kit
 shaders/glsl/      their GLSL and the SPIR-V they load
 external/          glm, Dear ImGui, libktx, tinygltf, the Vulkan headers

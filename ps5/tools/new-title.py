@@ -303,7 +303,7 @@ def main():
     if not ui:
         manifest["sources"].pop("kit", None)
     (target / "ps5/assets.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    (target / ".gitignore").write_text("build/\ndist/\nklog/\n.deps/\nimgui.ini\n")
+    (target / ".gitignore").write_text("build/\ndist/\nklog/\n.deps/\n__pycache__/\nimgui.ini\n")
 
     (target / "README.md").write_text((UI_README if ui else README).format(
         name=args.name, title_id=args.title_id, pid=pid, revision=revision, short=revision[:8], design=args.ui,

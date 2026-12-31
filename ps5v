@@ -7,6 +7,8 @@ import importlib.util
 import os
 from pathlib import Path
 import shutil
+import re
+import subprocess
 import sys
 
 root = Path(__file__).resolve().parent
@@ -31,6 +33,12 @@ gallery = any(p['id'] == 'uikit' and not p.get('factory') for p in programs)
 if args.command == 'doctor':
     missing = [c for c in 'cmake ninja clang clang++ curl zstd git flock'.split() if not shutil.which(c)]
     missing += [m for m in ('PIL', 'numpy') if not importlib.util.find_spec(m)]
+    for binary, minimum in [('clang++', (18, 0)), ('cmake', (3, 20))]:
+        if shutil.which(binary):
+            version = subprocess.check_output([binary, '--version'], text=True)
+            match = re.search(r'version (\d+)\.(\d+)', version)
+            if not match or tuple(map(int, match.groups())) < minimum:
+                missing.append(f'{binary} {minimum[0]}.{minimum[1]} or newer')
     if not (root/'external/glm/glm/glm.hpp').exists():
         missing.append('git submodule update --init external/glm')
     import ctypes.util

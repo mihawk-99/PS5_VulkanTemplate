@@ -22,7 +22,8 @@ def stage(build, app):
     sources.extend(sorted((ROOT/'ps5/assets').rglob('*')))
     for file in sources:
         if file.is_file():
-            fingerprint.update(file.read_bytes())
+            fingerprint.update(str(file).encode() + b'\0')
+            fingerprint.update(hashlib.sha256(file.read_bytes()).digest())
     stamp = app/'assets/.inputs'
     if stamp.exists() and stamp.read_text() == fingerprint.hexdigest():
         return

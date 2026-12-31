@@ -14,15 +14,15 @@ the foundation every new homebrew is made on (`tools/new-title.py`, below).
 ## The samples
 
 **UI update, 2026-12-31.** I built the PS5 package. On my PC all 46 checks in
-`ps5/tools/host-reference.sh start launcher themes all uikit` finished 300 frames
-each. Every picture was within 4.35 levels in 255 of its host reference.
+`./ps5v test --host full` finished 300 frames
+each. Every picture was within the 12-level tolerance of its host reference.
 I also saved and reloaded each of the 36 title themes on the PC. I could
 not reach my console for this build. The console measurements below belong to
 the earlier menus and overlays.
 
 A sample goes in the menu only once it has been proven on the console: it starts,
 draws what the host reference draws, holds its frame rate, and ends cleanly. Until
-then test runs reach it and the menu does not (`src/samples.cpp`, the second field).
+then test runs reach it and the menu does not (`programs.json`, the `menu` field).
 
 All sixteen are proven, last on 2026-10-03 with RADV 12d0391 and SDK fork 611893f, in
 two launches of the title (the second a reopen, with the same figures), their settings
@@ -81,7 +81,7 @@ not something a run checks.
 | Program | What it shows | Console | From the host |
 | --- | --- | --- | --- |
 | `uikit` | the kit's gallery: twenty-one designs (L1/R1), the Theme Lab's thirty themes, the component library, the kit's sounds and music | 119.9 fps | 1.2 |
-| `uikit.<design>` | the gallery started on one design, playing the kit's own tour of it: all twenty-one (`aurora` ... `toolbox`, `samples.cpp`'s `VARIANTS`) | 119.9 fps each | 0.4 to 3.3 |
+| `uikit.<design>` | the gallery started on one design, playing the kit's own tour of it: all twenty-one (`aurora` ... `toolbox`) | 119.9 fps each | 0.4 to 3.3 |
 | `uioverlay` | a HUD and a frosted pause menu over the starter's lantern, drawn off-screen and blurred by the glass (`import_texture`); the kit on dynamic rendering | 119.9 fps | 0.2 |
 | `uiscreen` | the UI starter: one design full screen, the program a `--ui` title grows from | 119.9 fps | 1.2 |
 
@@ -125,7 +125,7 @@ ps5/tools/deploy.sh                 # upload what changed, over the console's FT
 ps5/tools/run.sh                    # a test run of every sample, 300 frames each
 ps5/tools/run.sh menu               # the samples in the menu
 ps5/tools/run.sh bloom deferred     # those two
-ps5/tools/run.sh start launcher all # the start screen and the menu too
+ps5/tools/run.sh full               # all programs, designs and parent screens
 ps5/tools/run.sh --menu             # no test: the menu, until Quit
 ```
 
@@ -163,9 +163,9 @@ log says `rendering to offscreen images`. Its pictures, in `klog/host-<time>/`, 
 console's should look like: a difference that the host does not show is RADV's to
 explain, one that it shows too is the sample's or the asset's. `--save` keeps them,
 at 480x270, as `reference/<id>.png`, which `check-run.py` compares a 300-frame run's
-pictures with (a mean difference of 12 in 255 fails).
+pictures with (a mean difference above 12 in 255 fails).
 
-**After a RADV change**, run every sample (`ps5/tools/run.sh start launcher all`) with the
+**After a RADV change**, run every sample (`ps5/tools/run.sh full`) with the
 CTS gate, and compare the frame rates with the table above and the pictures with the
 host's. The suite earns its place: its first console run drew three samples black
 where the host drew them in colour. The console's `localeconv()` reports an empty
@@ -173,6 +173,34 @@ decimal point, and tinygltf's JSON parser, which builds numbers for `strtod` fro
 read every glTF material colour of 0.62 as 0. The fix went where such gaps go, into
 the shared platform layer (SDK fork 6b63a2a) and PS5_Vulkan's link recipe, for every
 title that links them.
+
+## Runtime and build boundaries
+
+`./ps5v test --host full` resolves the programs, parent screens and
+variants from `build/ps5-host/catalogue.json`. `all` still expands the
+variants in place of their parent. `full` also draws the parent. The
+samples title currently has 42 cases in `all` and 46 in `full`.
+A single-program title has no menu cases. I keep the host captures
+separate from `dist/`. I inspect `inputs.txt`, `summary.txt` and
+`results.json` in the printed run directory. For an image mismatch
+`<id>.diff.png` places expected, actual and difference side by side.
+`--save` is explicit and requires an unscripted successful 300-frame run.
+
+`runner.cpp` takes ownership of a newly constructed example. Its result
+holds the frame count, timing, error and optional selection. The lifetime
+ends after the device is idle, including on exceptions. `RunScope` restores
+the previous test configuration on return. Startup measures entry to the
+runner through preparation. Steady FPS and the longest frame interval use
+the second half up to the start of the screenshot frame. The interval is
+measured between CPU frame starts. I check the exit status, crash records
+and driver errors separately. A fallback run without klog cannot report
+driver errors or pacing from the platform log.
+
+CMake builds `foundation`, `runtime` and `programs` as object libraries.
+The optional module adds `title_ui` and `ui_kit`. I can rebuild one with
+`ninja -C build/ps5-host title_ui` after configuring. The shader list
+comes from the program records and `assets.json` assigns assets by
+`used_by`. I never edit the generated files under `build/`.
 
 ## How the port works
 
@@ -183,7 +211,7 @@ The examples stay upstream's. What the port changes in upstream's files is guard
   (`base/Entrypoints.h`). The build compiles each sample inside a namespace of its own
   (`src/wrap.cpp.in`), so fifteen classes called `VulkanExample` and their helper types
   stay apart; `src/prelude.h` includes every header a sample may include first, so none
-  lands inside a namespace. `src/samples.cpp` lists the samples linked in.
+  lands inside a namespace. `programs.json` lists the programs linked in.
 - **Vulkan without a loader.** Every unit includes volk first (`-include volk.h`); the
   title initialises it from RADV's `vk_icdGetInstanceProcAddr`, and the base class loads
   the instance's and the device's commands once each exists.
@@ -205,10 +233,11 @@ The title's own parts:
 
 | File | What it is |
 | --- | --- |
-| `CMakeLists.txt` | the build: the payload SDK's CMake toolchain, the samples from `src/samples.cpp`, and the host reference variant |
+| `CMakeLists.txt` | the build: the payload SDK's CMake toolchain, the programs from `programs.json`, and the host reference variant |
 | `src/main.cpp` | the title: the menu loop, test runs, one sample's run |
 | `src/launcher.cpp` | the menu |
-| `src/samples.cpp` | the samples linked in, and which are in the menu (one alone: the title is that program) |
+| `programs.json`, `tools/catalogue.py` | generate the build and runtime records, menus and test variants consumed by `src/samples.cpp` |
+| `src/runner.cpp`, `src/run_config.cpp` | one Vulkan program lifetime and the scoped settings of a test launch |
 | `src/example_ps5.cpp` | the base class's console parts: pad, screenshot |
 | `src/platform.c`, `platform.h` | klog, the splash, the pad (up to four players, one per signed-in user), the shell exit (from the ps5-homebrew skill's template) |
 | `src/platform_host.c` | the same on a PC, for the host reference |
@@ -249,7 +278,24 @@ there yet.
 
 ## Adding a sample
 
-1. Add a `SAMPLE(id, false, "title", "description")` line to `src/samples.cpp`. The
+For a new program I can skip the wrapper entirely. In `examples/viewer/viewer.cpp`
+I include the headers I need and define a global
+`VulkanExampleBase *createViewer() { return new Viewer(); }` after my class.
+The factory returns a new instance on every call. My record would be
+
+```json
+{
+  "id": "viewer", "source": "viewer.cpp", "factory": "createViewer",
+  "title": "Viewer", "description": "A scene viewer", "features": "graphics",
+  "menu": false, "shaders": true
+}
+```
+
+I leave out `factory` to use the upstream wrapper instead. For that path
+I follow these steps.
+
+
+1. Add a record to [programs.json](programs.json) with `menu` set to `false`. The
    build compiles `examples/<id>/<id>.cpp` (or `main.cpp`) and packages
    `shaders/glsl/<id>/`.
 2. Check its assets: anything from the asset pack without a clear licence gets a
@@ -257,7 +303,7 @@ there yet.
    pinned hash), and the sample's path changes to it, with a note.
 3. `tools/host-reference.sh <id>`, and look at the picture.
 4. `tools/build.sh && tools/deploy.sh && tools/run.sh <id>`, and compare.
-5. Once it passes on the console, set its second field to `true`, keep its reference
+5. Once it passes on the console, set `menu` to `true`, keep its reference
    (`tools/host-reference.sh --save <id>`), and record it here.
 
 ## Licences

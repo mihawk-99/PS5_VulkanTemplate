@@ -62,6 +62,8 @@ jobs:
           ./ps5v doctor --host
           FRAMES=12 ./ps5v test --host start uikit
           ./ps5v test --host uikit
+      - name: Compile every standalone screen
+        run: python3 tests/screens.py
       - name: Build and draw all three generated fixtures
         run: FRAMES=12 PS5_VKHOMEBREWUI="$PWD/.deps/PS5_VKHomebrewUI.git" python3 tests/starters.py --render
       - uses: actions/upload-artifact@v4

@@ -57,7 +57,7 @@ it ended through the shell.
 | `shaders/glsl/<id>/` | its shaders: GLSL beside the SPIR-V it loads (`ps5/tools/compile-shaders.sh <id>` after a change, then commit both) |
 | `base/` | Sascha Willems' example base class with its PS5 hooks (`VK_EXAMPLE_PS5`): instance, device, the display, frames, the camera, the overlay, glTF models, textures, buffers |
 | `external/` | glm, Dear ImGui, libktx, tinygltf, the Vulkan headers |
-| `ps5/src/` | the PS5 layer: the launch and test runs (`main.cpp`), the console (`platform.c`: klog, the splash, the pad, the shell exit), the pad and screenshots for the base class (`example_ps5.cpp`), the programs linked in (`samples.cpp`) |
+| `ps5/src/` | the PS5 layer: the launch and test runs (`main.cpp`), the console (`platform.c`: klog, the splash, the pad, the shell exit), the pad and screenshots for the base class (`example_ps5.cpp`), the generated program table (`samples.cpp`, from `ps5/programs.json`) |
 | `ps5/CMakeLists.txt`, `ps5/tools/` | the build (the payload SDK's CMake toolchain, RADV linked with PS5_Vulkan's recipe), the SDK pin (`setup-sdk.sh`), deploy, test runs and their verdicts, the host reference |
 | `ps5/sce_sys/` | `param.json` (the identity, the one place it is written) and the icon |
 | `ps5/assets.json`, `ps5/ASSETS.md`, `ps5/assets/` | the assets shipped, each with its origin and licence, and the notices written from them |
@@ -96,7 +96,7 @@ settings window; the D-pad and CROSS change the settings.
   particles, bindless textures, dynamic rendering, ImGui, mesh shaders, ray queries:
   each is a class on the same base, proven on the console, and its methods and
   shaders copy across as they stand.
-- **More than one program**: another `SAMPLE(...)` line in `ps5/src/samples.cpp`
+- **More than one program**: another record in `ps5/programs.json`
   makes the title a menu of them, as Vulkan Template is.
 - **C++20, exceptions and RTTI** are available: the link brings libc++, libc++abi
   and libunwind, and the CRT runs static constructors and destructors.

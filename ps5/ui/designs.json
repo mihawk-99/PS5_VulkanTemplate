@@ -56,7 +56,7 @@
   {
     "id": "hud",
     "name": "Field HUD",
-    "category": "Games",
+    "category": "HUD",
     "origin": "kit",
     "starter": true,
     "custom": "Abilities and objectives",
@@ -155,7 +155,7 @@
   {
     "id": "settings",
     "name": "Control Room",
-    "category": "Setup",
+    "category": "Settings",
     "origin": "kit",
     "starter": true,
     "custom": "Categories and values",
@@ -164,7 +164,7 @@
   {
     "id": "themes",
     "name": "Theme Lab",
-    "category": "Setup",
+    "category": "Settings",
     "origin": "kit",
     "starter": true,
     "custom": "30 kit themes",
@@ -202,7 +202,7 @@
       "designs/mariachii/race.cpp",
       "designs/mariachii/themes.cpp"
     ],
-    "controls": "L1/R1 switch tabs, Square opens details, Triangle favorites, OPTIONS previews palettes"
+    "controls": "L2/R2 switch tabs, Square opens details, Triangle favorites, OPTIONS previews palettes"
   },
   {
     "id": "atelier",

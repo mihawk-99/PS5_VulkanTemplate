@@ -183,7 +183,7 @@ ps5/tools/build.sh && ps5/tools/deploy.sh && ps5/tools/run.sh
   `--flexible-memory 448` leaves the request out (`title-packaging.md`).
 - **`--ui <design>`** starts from the UI module instead of the 3D starter: the
   program is the UI starter (`examples/uiscreen`) and its screen is the title's own
-  copy of one of the kit's designs (`--ui list` names the twenty), in
+  copy of a kit or template design (`--ui list` names all 23 choices), in
   `examples/<id>/kit/screen.cpp`. The title then has `ps5/ui/` and the kit's assets
   and is GPL-3.0-or-later at source (`ps5/ui/README.md`); ask before choosing it for
   someone who has not.
@@ -201,7 +201,7 @@ What it contains:
 | `shaders/glsl/<id>/` | its GLSL and the SPIR-V it loads | yes; recompile with `ps5/tools/compile-shaders.sh <id>` and commit both |
 | `ps5/assets.json` | the assets it ships, with licences | yes, for every asset |
 | `ps5/sce_sys/param.json`, `icon0.png` | identity and icon (`pic0.dds`/`pic1.dds` optional: `title-packaging.md`) | yes |
-| `ps5/src/samples.cpp` | the programs linked in: one line, `SAMPLE(<id>, true, ...)` | to add programs |
+| `ps5/programs.json` | the programs linked in, one record per program | to add programs |
 | `base/`, `external/`, `ps5/src/` (rest), `ps5/tools/`, `ps5/CMakeLists.txt` | the foundation | only to fix it, and the fix belongs in PS5_VulkanTemplate first |
 | `README.md`, `LICENSE.md`, `ps5/ASSETS.md` | the title's README, MIT, the asset notices | README yes; regenerate the notices |
 
@@ -210,7 +210,7 @@ program, no menu). The left stick turns the camera (or walks, for a first-person
 camera), the right stick zooms (or looks); OPTIONS or the touch pad shows and hides
 the settings window; the D-pad moves through it, CROSS acts, CIRCLE backs out, L1/R1
 change windows, L2/R2 change a slider slower or faster; the program's Quit ends the
-title. With more than one program in `samples.cpp`, a menu comes first and OPTIONS
+title. With more than one program in `programs.json`, a menu comes first and OPTIONS
 returns to it; this repository's own title, which has the UI module, opens on a start
 screen first (`ps5/ui/start.cpp`): Samples (the menu, drawn with the kit), Designs (the
 kit's gallery) or Themes (the title's theme, which the menus and the samples' ImGui
@@ -308,12 +308,12 @@ say, shadow mapping into the program:
 | a HUD and a pause menu over a 3D scene the glass blurs (`import_texture`) | `uioverlay` |
 
 Upstream has about eighty more examples in `examples/` that are not built for the
-console. Any of them can be tried by adding its line to `ps5/src/samples.cpp` (next
+console. Any of them can be tried by adding its record to `ps5/programs.json` (next
 task); prove it before trusting it.
 
 ## Task: add a sample to Vulkan Template (this repository's title)
 
-1. Add `SAMPLE(<id>, false, "Title", "One line")` to `ps5/src/samples.cpp`. The build
+1. Add an entry to `ps5/programs.json` with `menu` set to `false`. The build
    compiles `examples/<id>/<id>.cpp` (or `main.cpp`) inside a namespace of its own
    (`ps5/src/wrap.cpp.in`) and packages `shaders/glsl/<id>/`. A header the sample
    includes that is not in `ps5/src/prelude.h` must be added there, or it lands
@@ -325,7 +325,7 @@ task); prove it before trusting it.
    Then `python3 ps5/tools/build-assets.py --notices`.
 3. `ps5/tools/host-reference.sh <id>` and look at the picture (PC driver, headless).
 4. `ps5/tools/build.sh && ps5/tools/deploy.sh && ps5/tools/run.sh <id>`, and compare.
-5. Once it passes on the console, set its second field to `true` (the menu), keep its
+5. Once it passes on the console, set `menu` to `true` (the menu), keep its
    reference (`ps5/tools/host-reference.sh --save <id>`), and add its row, with the
    measured frame rate and difference, to the table in `ps5/README.md`.
 
@@ -333,7 +333,7 @@ task); prove it before trusting it.
 
 ```bash
 ps5/tools/run.sh                     # every program linked in, 300 frames each
-ps5/tools/run.sh start launcher all  # Vulkan Template: the start screen and the menu too
+ps5/tools/run.sh full                # every program, variant and parent screen
 ps5/tools/run.sh <id> [<id>...]      # those
 FRAMES=600 ps5/tools/run.sh <id>     # another budget (no reference comparison: references are frame 300)
 ps5/tools/run.sh --menu              # no test: launch normally and capture klog until the title ends
@@ -396,7 +396,8 @@ What the PS5 port changed in upstream's files, all guarded by `VK_EXAMPLE_PS5`:
 | twelve samples | asset paths to the replacements, each with its `PS5 fork` comment |
 
 The PS5 layer (`ps5/src/`): `main.cpp` (launch, test runs, the menu loop, one
-program's run), `launcher.cpp` (the menu), `samples.cpp` (the programs),
+program's run), `launcher.cpp` (the menu), `samples.cpp` (generated program records),
+`runner.cpp` (Vulkan lifetime), `run_config.cpp` (scoped test configuration),
 `example_ps5.cpp` (pad and screenshot for the base class), `platform.c`/`.h` (klog,
 splash, pad, time, the shell exit), `platform_host.c` (the same on a PC),
 `prelude.h` and `wrap.cpp.in` (one namespace a sample). The build: `ps5/CMakeLists.txt`
