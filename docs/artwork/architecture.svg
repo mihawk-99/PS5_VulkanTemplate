@@ -1,0 +1,106 @@
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 476" width="960" height="476" role="img" aria-labelledby="title desc">
+  <title id="title">Inside a PS5 Vulkan title</title>
+  <desc id="desc">A mountain landscape floats above the shared foundation and the RADV driver linked into the title.</desc>
+  <defs>
+    <radialGradient id="sky" cx="75%" cy="40%" r="75%">
+      <stop stop-color="#234e9c"/><stop offset=".55" stop-color="#102559"/><stop offset="1" stop-color="#070e28"/>
+    </radialGradient>
+    <linearGradient id="lake" x2=".65" y2="1">
+      <stop stop-color="#e92851"/><stop offset=".55" stop-color="#ffac56"/><stop offset=".7" stop-color="#bc5082"/><stop offset="1" stop-color="#302e80"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff899"/><stop offset=".6" stop-color="#ff8b3c"/><stop offset="1" stop-color="#ff3857"/>
+    </linearGradient>
+    <linearGradient id="ocean" x2="1" y2=".7">
+      <stop stop-color="#367af8"/><stop offset="1" stop-color="#042754"/>
+    </linearGradient>
+    <linearGradient id="green" x2="1" y2=".75">
+      <stop stop-color="#11baa6"/><stop offset="1" stop-color="#092755"/>
+    </linearGradient>
+    <g id="board" stroke-linejoin="round">
+      <path d="M-190 0v15L0 94l190-79V0" fill="#060e2d" stroke-width="2"/>
+      <path d="M-190 0 0-79 190 0 0 79Z" stroke-width="2"/>
+      <path d="M-172 0 0-71 172 0 0 71Z" fill="none" opacity=".6"/>
+      <path d="M-162 8 0 76 162 8" stroke="#fff" fill="none" opacity=".35"/>
+      <path d="M-132 33v9m6-6.5v9m6-6.5v9m6-6.5v9m6-6.5v9m6-6.5v9M126 33l27-11m-37 15 4-1" stroke-width="3"/>
+    </g>
+    <path id="star" d="M0-7 1.5-1.6 6 0 1.5 1.5 0 7-1.5 1.5-6 0-1.5-1.6Z"/>
+    <path id="pine" d="M0-36-6-18-3-19-9-8-5-9-12 0H12L5-9 9-8 3-19 6-18Z"/>
+    <g id="pines">
+      <use xlink:href="#pine"/><use xlink:href="#pine" transform="translate(12 6) scale(.7)"/>
+      <use xlink:href="#pine" transform="translate(26 9) scale(1.25)"/><use xlink:href="#pine" transform="translate(41 15) scale(.8)"/>
+    </g>
+    <g id="chip">
+      <rect x="-54" y="-54" width="108" height="108" rx="7" fill="#071b42" stroke="#62ffdb" stroke-width="2"/>
+      <rect x="-44" y="-44" width="88" height="88" rx="4" fill="#109e9a" stroke="#b9fff1" stroke-width="2"/>
+      <path d="M-31-20h16L0 11l16-31h16L7 26H-7Z" fill="#fff8db"/>
+      <path d="M-8-20 0-3 8-20Z" fill="#45ffda"/>
+    </g>
+  </defs>
+  <rect width="960" height="476" rx="22" fill="url(#sky)"/>
+  <path d="m487 84 217 90 221-92M492 190l219 91 219-91M503 296l210 87 219-91M546 66v297m75-349v403M858 72v317M765 40v391" stroke="#8dafff" fill="none" opacity=".11"/>
+  <g fill="#a4cbff">
+    <circle cx="86" cy="30" r="1.6"/><circle cx="285" cy="54" r="1"/><circle cx="898" cy="307" r="1.5"/>
+    <circle cx="536" cy="42" r="1.5"/><circle cx="396" cy="28" r="1.3"/><circle cx="609" cy="80" r="2"/>
+    <circle cx="884" cy="92" r="2"/><circle cx="920" cy="183" r="1.5"/><circle cx="661" cy="41" r="1"/>
+    <use xlink:href="#star" x="851" y="47"/><use xlink:href="#star" x="509" y="232"/>
+    <use xlink:href="#star" x="917" y="268"/><use xlink:href="#star" x="575" y="72" fill="#ffb160"/>
+  </g>
+  <g transform="translate(718 347)">
+    <use xlink:href="#board" fill="url(#green)" stroke="#32e6d1"/>
+    <g transform="matrix(1 .415 -1 .415 0 0)">
+      <g stroke="#58f4c9" stroke-width="2" fill="none">
+        <path id="traces" d="M-50-32h-27l-10-10h-27m64 21h-36l-8-8h-19m63 19h-60m60 13h-28l-14 14h-19m61-3h-25l-24 24h-14m63-11h-14l-23 23v12"/>
+        <use xlink:href="#traces" transform="rotate(90)"/><use xlink:href="#traces" transform="rotate(180)"/><use xlink:href="#traces" transform="rotate(270)"/>
+      </g>
+      <use xlink:href="#chip"/>
+    </g>
+  </g>
+  <path d="M559 246v88m317-88v88M640 286v74m156-77v79" stroke="#36f5ee" stroke-dasharray="5 6" opacity=".65" stroke-width="2"/>
+  <g transform="translate(718 240)">
+    <use xlink:href="#board" fill="url(#ocean)" stroke="#50dfff"/>
+    <g transform="matrix(1 .415 -1 .415 0 0)" stroke="#96eaff" stroke-width="2">
+      <path d="M-108-57H107v112H-108z" fill="#092558"/>
+      <path d="M-108-30H107M-32-30v85M34-30v85M-108-30l76 85 66-85 73 85M-108 55l76-85 66 85 73-85" fill="none"/>
+      <path d="M-108 55l76-85 66 85Z" fill="#5ad9ff" opacity=".65"/>
+      <path d="M-95-44h8m7 0h8m7 0h8" stroke-width="7" stroke="#ffd082"/>
+    </g>
+  </g>
+  <path d="M559 145v82m317-82v82M640 178v73m156-73v73" stroke="#ffc875" stroke-dasharray="5 6" opacity=".7" stroke-width="2"/>
+  <g transform="translate(718 137)">
+    <use xlink:href="#board" fill="url(#lake)" stroke="#ffab6e"/>
+    <circle cx="46" cy="-59" r="57" fill="#ff9957" opacity=".12"/>
+    <circle cx="46" cy="-59" r="48" fill="url(#sun)"/>
+    <path d="M-151-4-64-59-48-43-18-65 28-22 93-46 156-5 119 12-94 20Z" fill="#923769"/>
+    <path d="M-140 12-61-38-14-103 21-69 48-32 80-22 112 11 33 22Z" fill="#312562"/>
+    <path d="M-14-103 21-69 48-32 80-22 112 11 27-14 4-50Z" fill="#ff633c"/>
+    <path d="M-14-103 21-69 48-32 15-59 11-55-8-78-18-52-19-68-44-44Z" fill="#fff2c0"/>
+    <path d="M-140 12-61-38-34-46-48-31-14-53-75 9Z" fill="#534586"/>
+    <path d="M-167 4-123-13-93 4-59-5-22 15 29-6 48 10 122-16 163 4 111 23-108 27Z" fill="#16245a"/>
+    <path d="M-86 27h128m-98 5H8m12 0h29m-77 7H7m13 4h13m-34 6h21m-14 7h8" fill="none" stroke="#ffcc83" stroke-width="2"/>
+    <g fill="#071637">
+      <use xlink:href="#pines" transform="translate(-145 14)"/><use xlink:href="#pines" transform="translate(-85 38) scale(.6)"/>
+      <use xlink:href="#pines" transform="translate(136 19) scale(-1 1)"/><use xlink:href="#pines" transform="translate(84 40) scale(-.6 .6)"/>
+    </g>
+  </g>
+  <g fill="none" stroke-width="2">
+    <path d="M296 91h151l61 46h20" stroke="#ffb465"/><path d="M338 223h136l27 17h27" stroke="#5bdfff"/>
+    <path d="M341 354h138l16-7h33" stroke="#53f2cd"/>
+  </g>
+  <g font-family="Arial, Liberation Sans, sans-serif">
+    <g font-weight="bold" font-size="32">
+      <text x="46" y="100" fill="#ffc368">Your program</text>
+      <text x="46" y="232" fill="#7de4ff">The foundation</text>
+      <text x="46" y="363" fill="#60f4cd">The PS5 stack</text>
+    </g>
+    <g font-size="24" fill="#e3edff">
+      <text x="46" y="138">Draw a scene or build a screen</text>
+      <text x="46" y="167">with the optional UI kit.</text>
+      <text x="46" y="270">Run the frame loop, read the pad</text>
+      <text x="46" y="299">and capture the result.</text>
+      <text x="46" y="401">Link RADV and the platform</text>
+      <text x="46" y="430">layer into the title.</text>
+    </g>
+  </g>
+</svg>
