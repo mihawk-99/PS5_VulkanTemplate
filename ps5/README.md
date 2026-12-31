@@ -13,18 +13,45 @@ the foundation every new homebrew is made on (`tools/new-title.py`, below).
 
 ## The samples
 
-**UI update, 2026-12-31.** I built the PS5 package. On my PC all 46 checks in
-`./ps5v test --host full` finished 300 frames
-each. Every picture was within the 12-level tolerance of its host reference.
-I also saved and reloaded each of the 36 title themes on the PC. I could
-not reach my console for this build. The console measurements below belong to
-the earlier menus and overlays.
+**2026-12-31 · Vulkan Template `1f049893` on PS5.** I deployed `PPSA99130`
+with RADV `47e9eb61ee7` and SDK `611893f`. The shell could not find the
+title after the initial 45-second wait. After reboot, ShadowMountPlus
+reported a single installed entry at the expected path.
+
+I ran `ps5/tools/run.sh full` at 300 frames per case. **All 46 passed**
+the klog and image checks. I inspected the captures. The largest mean image
+difference was 4.9 out of 255 for `computeparticles`, below the limit of 12.
+Home differed by 1.4, Samples by 1.3, Themes by 1.6, the gallery by 2.0 and
+Mariachii by 2.2. The gallery generated the first eight previews in 5.32 ms.
+
+| Measurement | Full run | Reopen |
+| --- | --- | --- |
+| Frames compared | 46 last frames against the saved PC references | 4 last frames against matching PC runs |
+| Steady frame rate | 119.8–119.9 fps | 119.9 fps |
+| Longest second-half frame interval | 20.06 ms in `uikit.settings` | 19.74 ms in `uikit.settings` |
+| Title exit | Status 0, shell closure requested | Status 0, launcher confirmed the title exited on its own |
+
+The first launcher's process check saw the exit before the status line
+arrived in the log tail. I retrieved the captures separately and ran
+`check-run.py`'s checks on that klog and those images. After the title
+reported success and its processes exited, the shell logged `CRASH KILL_END`.
+Neither run showed a fatal title signal, GPU fault or RADV error. I saw no
+such shell event in the second capture. I did not force-close the title.
+
+On reopening I cancelled a theme preview and returned from full view to the
+second photo using scripted input. I also repeated Settings and Mariachii.
+Each image differed from its corresponding PC frame by less than 0.3 levels
+at 480×270. I verified the console was idle and the test file was gone.
+The audio output opened, but I did not assess sound or rumble by hand.
+
+On PC, `./ps5v test --host full` passed 46 cases and I saved and reloaded
+all 36 title themes. The tables below preserve earlier release measurements.
 
 A sample goes in the menu only once it has been proven on the console: it starts,
 draws what the host reference draws, holds its frame rate, and ends cleanly. Until
 then test runs reach it and the menu does not (`programs.json`, the `menu` field).
 
-All sixteen are proven, last on 2026-10-03 with RADV 12d0391 and SDK fork 611893f, in
+I tested all sixteen on 2026-10-03 with RADV 12d0391 and SDK fork 611893f, in
 two launches of the title (the second a reopen, with the same figures), their settings
 windows in the title's default theme: a test run of 300 frames each, at 3840x2160 on
 the 119.88 Hz display. Each held 119.9 fps after

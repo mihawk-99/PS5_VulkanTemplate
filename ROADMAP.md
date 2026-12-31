@@ -2,17 +2,18 @@
 
 ## Verification
 
-**2026-12-31 · Local implementation and builds complete.** I could not reach
-the PS5 control service or its loader. I did not deploy this revision. The
-hardware acceptance step remains open, including image comparisons, frame
-pacing, controller input, klog and exit through the shell. I also have no
-hosted Actions result for the new workflow.
+**2026-12-31 · Hardware verification.** I deployed `1f049893` and checked
+all 46 cases on PS5. Four more passed after reopening the title, including
+scripted theme cancellation and selection restoration. I recorded
+[the measurements, the Settings frame interval and the shell and launcher
+events](ps5/README.md#the-samples). Physical controller feel, audio quality
+and the hosted Actions run remain unverified.
 
 | Project | What I changed | How I checked it |
 | --- | --- | --- |
 | Architecture | [Shared program lifetime](ps5/src/runner.cpp), [scoped settings](ps5/src/run_config.cpp), optional presentation hooks, independent [object targets](ps5/CMakeLists.txt) and [native factories](ps5/README.md#adding-a-sample) | [Runtime checks](tests/runtime.py) reopened Themes, cancelled a preview and drew another program after injected failures before initialization, preparation and rendering. |
 | Design library | [24 designs](CATALOGUE.md), 36 title themes, [five reusable examples](ps5/ui/README.md#reusable-patterns) and seven task filters. The queue simulates transfers. The separate setup example keeps progress locally. | [28 named states](ps5/ui/states.json) rendered at frame 150. Four sampled heading contrasts ranged from 13.3 to 21.0 to one. These checks cover the headings in those frames only. |
-| Run reports | [Shared checks](ps5/tools/check-run.py) produce JSON, screenshots and differences. `all` retains its 42 cases. | The PC passed 46 of 46 at frame 300. I also tested stale, missing, flat and changed frames and a missing exit status. |
+| Run reports | [Shared checks](ps5/tools/check-run.py) produce JSON, screenshots and differences. `all` retains its 42 cases. | The PC and PS5 each passed 46 of 46 at frame 300. I also tested stale, missing, flat and changed frames and a missing exit status. |
 | Independent PC preview | [ps5v](ps5v) and [host staging](ps5/tools/host-run.py) | On a clean export with cached dependencies, Mariachii took 50.5 s from source, 1.2 s warm and 3.9 s after touching its source. Only that object and the host executable rebuilt. This excludes download time. |
 | CI | [Template workflow](.github/workflows/template.yml) for main, PRs and an optional manual Linux GPU run | Locally checked workflow syntax, 45 asset declarations, 69 shader pairs, the catalogue and starter generation. Mesa software Vulkan rendered Home and the gallery and passed the gallery comparison at frame 300. |
 | Registration | [Programs](ps5/programs.json) and [designs](ps5/ui/designs.json) feed the [catalogue generator](ps5/tools/catalogue.py). Existing kit indices keep their order. New selections use IDs. | A temporary design reached the build, registry, test selector and starter metadata. Duplicate IDs failed. |

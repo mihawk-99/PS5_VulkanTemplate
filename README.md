@@ -359,11 +359,13 @@ done
 
 ## Validation
 
-I built the updated PS5 package. My PC passed all 46 comparisons at frame
-300 and [28 scripted gallery states](ps5/ui/states.json) at frame 150.
-I could not reach the console for this revision. I keep [current checks and
-timings](ROADMAP.md#verification) separate from the release figures.
-The hardware results below cover the previous menus.
+On 2026-12-31, revision `1f049893` passed **46 of 46 comparisons on PS5**
+at frame 300. I reopened the title for four more checks, including cancelling
+a theme preview and returning to the selected photo. All four matched the
+corresponding PC frames within tolerance. The PC also passed all 46 comparisons
+and [28 scripted gallery states](ps5/ui/states.json). I recorded the
+[hardware timings and launcher issues](ps5/README.md#the-samples) separately
+from the release figures below.
 
 Validated on my console on 2026-10-04, with the build of release
 [v1.000.000](https://github.com/mihawk-99/PS5_VulkanTemplate/releases/tag/v1.000.000):

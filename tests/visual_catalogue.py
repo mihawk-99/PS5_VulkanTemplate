@@ -22,7 +22,7 @@ pin = re.search(r'^revision=(\w+)', (root/'ps5/ui/setup-kit.sh').read_text(), re
 kit = f'https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/{pin}/'
 lines = ['# Visual catalogue', '',
          'These are PC references at frame 300. I keep [console measurements](ps5/README.md#the-samples) '
-         'separate because they cover an earlier build.', '',
+         'separate, including the full PS5 run and the checks after reopening.', '',
          '[PC setup](README.md#preview-on-linux) · [Create a title](README.md#make-a-homebrew) · '
          '[Patterns and data](ps5/ui/README.md#reusable-patterns) · [Vulkan programs](#programs)', '',
          f'## {len(designs)} designs', '',
