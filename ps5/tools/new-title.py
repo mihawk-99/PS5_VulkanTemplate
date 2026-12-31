@@ -72,7 +72,7 @@ TAKEN = {
 # What the foundation is: these paths of this repository, at its last commit
 FOUNDATION = ["ps5v", "base", "external", "ps5", "shaders/glsl/base", "LICENSE.md", ".gitignore"]
 # ... less what belongs to the samples title only
-LEFT_OUT = re.compile(r"^(base/Vulkan(Android|OHOS)\.|ps5/(reference(/|$)|README\.md|ASSETS\.md|sce_sys(/|$)|assets\.json|tools/new-title\.py))")
+LEFT_OUT = re.compile(r"^(base/Vulkan(Android|OHOS)\.|ps5/((reference|releases|screenshots)(/|$)|README\.md|ASSETS\.md|sce_sys(/|$)|assets\.json|tools/new-title\.py))")
 # ... and, for a title without --ui, the GPL-3.0 UI module
 UI_ONLY = re.compile(r"^ps5/(ui(/|$)|licenses/GPL-3\.0\.txt$)")
 # The program a title grows from: the 3D starter, or the UI starter

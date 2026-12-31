@@ -315,7 +315,8 @@
       "used_by": [
         "starter",
         "multisampling",
-        "dynamicrendering"
+        "dynamicrendering",
+        "uioverlay"
       ],
       "title": "Lantern (glTF sample model)",
       "author": "Microsoft (sbtron)",

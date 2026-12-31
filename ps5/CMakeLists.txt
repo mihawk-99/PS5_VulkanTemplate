@@ -143,7 +143,7 @@ endif()
 add_custom_command(
 	OUTPUT ${CMAKE_BINARY_DIR}/eboot.elf
 	COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/link-title.sh ${CMAKE_BINARY_DIR} ${PS5_VULKAN_DIR} ${PS5_PAYLOAD_SDK} "${objects}"
-	DEPENDS ${parts} "${objects}" ${shader_files} programs.json sce_sys/param.json ${CMAKE_CURRENT_SOURCE_DIR}/tools/link-title.sh
+	DEPENDS ${parts} "${objects}" ${shader_files} programs.json sce_sys/param.json tools/stage-notices.py tools/link-title.sh
 	COMMAND_EXPAND_LISTS
 	VERBATIM)
 add_custom_target(title ALL DEPENDS ${CMAKE_BINARY_DIR}/eboot.elf)

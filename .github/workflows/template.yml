@@ -1,0 +1,100 @@
+name: PS5 template
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run all comparisons on the dedicated Linux Vulkan runner
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  GIT_AUTHOR_NAME: Template fixtures
+  GIT_COMMITTER_NAME: Template fixtures
+  GIT_AUTHOR_EMAIL: fixtures@example.invalid
+  GIT_COMMITTER_EMAIL: fixtures@example.invalid
+
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install offline check dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang glslang-tools spirv-tools python3-pil fonts-dejavu-core
+          echo /usr/bin >> "$GITHUB_PATH"
+          git submodule update --init external/glm
+      - name: Validate sources, notices, registrations and image checks
+        run: |
+          python3 tests/checks.py
+          python3 tests/visual_catalogue.py --check
+      - name: Generate plain and UI projects twice and check upgrades
+        run: |
+          bash ps5/ui/setup-kit.sh
+          PS5_VKHOMEBREWUI="$PWD/.deps/PS5_VKHomebrewUI.git" python3 tests/starters.py
+
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the Linux build and software Vulkan driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang curl zstd python3-pil python3-numpy python3-mako fonts-dejavu-core libvulkan1 mesa-vulkan-drivers
+          echo /usr/bin >> "$GITHUB_PATH"
+          git submodule update --init external/glm
+      - name: Render the menus and check the reference gallery
+        run: |
+          ./ps5v doctor --host
+          FRAMES=12 ./ps5v test --host start uikit
+          ./ps5v test --host uikit
+      - name: Build and draw all three generated fixtures
+        run: FRAMES=12 PS5_VKHOMEBREWUI="$PWD/.deps/PS5_VKHomebrewUI.git" python3 tests/starters.py --render
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: host-reports
+          path: |
+            klog/host-*/results.json
+            klog/host-*/*.png
+            build/ps5-host/compile.log
+            build/ps5-host.configure.log
+
+  full:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.full
+    runs-on: [self-hosted, linux, vulkan]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify all baselines and scripted states
+        run: |
+          git submodule update --init external/glm
+          ./ps5v doctor --host
+          ./ps5v test --host full
+          python3 tests/patterns.py
+          python3 tests/runtime.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-reports
+          path: |
+            klog/host-*/results.json
+            klog/host-*/*.diff.png
+            klog/runtime/measurements.json
+            klog/patterns/*.png

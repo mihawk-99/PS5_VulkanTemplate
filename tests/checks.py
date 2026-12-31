@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -117,6 +118,13 @@ def assets():
             path = Path(a['source'])
             assert path.exists(), path
             local.update(path.rglob('*') if path.is_dir() else [path])
+    for program in programs:
+        key = program['id']
+        source = Path('examples', key, program['source']).read_text()
+        for name in re.findall(r'getAssetPath\(\)\s*\+\s*"([^"]+)"', source):
+            if name.startswith(('models/', 'textures/')):
+                assert any((name == entry['path'] or name.startswith(entry['path'] + '/'))
+                           and key in entry['used_by'] for entry in entries), f'{key}: unlisted {name}'
     for path in Path('ps5/assets').rglob('*'):
         assert path.is_dir() or path in local, f'unlisted asset {path}'
     notices = runpy.run_path(str(tools/'build-assets.py'))['markdown_notices']()
