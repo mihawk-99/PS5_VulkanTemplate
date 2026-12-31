@@ -32,11 +32,8 @@ file(GLOB_RECURSE ui_kit_sources ${PS5_UI_KIT}/src/*.cpp ${PS5_UI_KIT}/src/*.c)
 list(FILTER ui_kit_sources EXCLUDE REGEX "/src/(main\\.cpp|platform/|runtime/)")
 list(FILTER ui_kit_sources EXCLUDE REGEX "/src/gfx/(gl_[a-z_]+|backdrop|canvas)\\.cpp$")
 set_source_files_properties(${ui_kit_sources} PROPERTIES COMPILE_OPTIONS "-w")
-# Keep the pinned factories and their indices. The title appends its own
-# designs to that span without editing a single file in the kit export.
-set_source_files_properties(${PS5_UI_KIT}/src/concepts/registry.cpp PROPERTIES
-	COMPILE_DEFINITIONS "concept_registry=kit_concept_registry")
-
+# The catalogue supplies the registry without modifying the pinned kit.
+list(FILTER ui_kit_sources EXCLUDE REGEX "/concepts/registry[.]cpp$")
 # A program's own kit code (examples/<id>/kit/*.cpp: a design copied into the
 # title by new-title.py --ui) is compiled as it stands, outside the namespace
 # a program's main file is wrapped in, since it opens the kit's own namespaces
@@ -46,19 +43,12 @@ foreach(id IN LISTS PS5_SAMPLES)
 	list(APPEND ui_program_sources ${program_kit_sources})
 endforeach()
 
-target_sources(samples PRIVATE
-	${ui_kit_sources}
+add_library(ui_kit OBJECT ${ui_kit_sources})
+add_library(title_ui OBJECT
 	${ui_program_sources}
+	${design_sources}
 	${CMAKE_CURRENT_LIST_DIR}/kit.cpp
 	${CMAKE_CURRENT_LIST_DIR}/gallery.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/coast.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/decor.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/icons.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/race.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/themes.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/atelier.cpp
-	${CMAKE_CURRENT_LIST_DIR}/designs/orrery.cpp
 	${CMAKE_CURRENT_LIST_DIR}/shell.cpp
 	${CMAKE_CURRENT_LIST_DIR}/landscape.cpp
 	${CMAKE_CURRENT_LIST_DIR}/sample_art.cpp
@@ -67,6 +57,7 @@ target_sources(samples PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/theme_picker.cpp
 	${CMAKE_CURRENT_LIST_DIR}/overlay_theme.cpp
 	${CMAKE_CURRENT_LIST_DIR}/hui_platform.cpp)
-target_include_directories(samples PRIVATE ${PS5_UI_KIT}/src ${CMAKE_CURRENT_LIST_DIR})
-target_compile_definitions(samples PRIVATE PS5_UI)
+list(APPEND parts ui_kit title_ui)
+target_include_directories(title_flags INTERFACE ${PS5_UI_KIT}/src ${CMAKE_CURRENT_LIST_DIR})
+target_compile_definitions(title_flags INTERFACE PS5_UI)
 file(WRITE ${CMAKE_BINARY_DIR}/ui.txt "${PS5_UI_KIT}\n")

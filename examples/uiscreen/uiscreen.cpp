@@ -20,7 +20,11 @@
 // The design on screen
 std::unique_ptr<hui::app::Concept> makeScreen(hui::app::Context &context)
 {
+#if defined(PS5_PROGRAM_ID)
+	return ps5ui::make_screen(context);
+#else
 	return hui::concepts::make_aurora(context);
+#endif
 }
 
 class VulkanExample : public ps5ui::KitExample
@@ -41,8 +45,13 @@ public:
 
 	VulkanExample() : KitExample()
 	{
+#if defined(PS5_PROGRAM_ID)
+		title = PS5_TITLE_NAME;
+		name = PS5_PROGRAM_ID;
+#else
 		title = "UI starter";
 		name = "uiscreen";
+#endif
 		// The kit draws the whole screen and owns the pad
 		settings.overlay = false;
 		ps5.ownOverlay = true;
@@ -151,4 +160,11 @@ public:
 	}
 };
 
+#if defined(PS5_STANDALONE)
+VulkanExampleBase *createTitle()
+{
+	return new VulkanExample();
+}
+#else
 VULKAN_EXAMPLE_MAIN()
+#endif

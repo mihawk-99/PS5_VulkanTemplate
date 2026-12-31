@@ -6,30 +6,7 @@
  */
 #include "shell.hpp"
 
-namespace hui::concepts {
-std::unique_ptr<app::Concept> make_mariachii(app::Context &context);
-std::unique_ptr<app::Concept> make_atelier(app::Context &context);
-std::unique_ptr<app::Concept> make_orrery(app::Context &context);
-} // namespace hui::concepts
-
-namespace hui::app {
-
-// ui.cmake gives the kit's own registry a separate symbol. Append to keep
-// existing settings.bin indices stable, even though the index shows new work first.
-std::span<const ConceptFactory> kit_concept_registry();
-
-std::span<const ConceptFactory> concept_registry()
-{
-	static const auto all = [] {
-		const auto kit = kit_concept_registry();
-		std::vector<ConceptFactory> designs(kit.begin(), kit.end());
-		designs.insert(designs.end(), { concepts::make_mariachii, concepts::make_atelier, concepts::make_orrery });
-		return designs;
-	}();
-	return all;
-}
-
-} // namespace hui::app
+#include "designs.inc"
 
 namespace ps5ui {
 
@@ -81,7 +58,7 @@ uint32_t preview(Kit &kit, hui::app::ConceptFactory make)
 void Gallery::prepare(Kit &kit, const hui::app::Shell &shell)
 {
 	const auto designs = hui::app::concept_registry();
-	const auto first = hui::app::kit_concept_registry().size();
+	const size_t first = std::count_if(std::begin(designInfo), std::end(designInfo), [](const auto &d) { return !d.local; });
 	for (size_t i = 0; i < designs.size(); i++) {
 		const size_t index = (i + first) % designs.size();
 		const auto texture = preview(kit, designs[index]);

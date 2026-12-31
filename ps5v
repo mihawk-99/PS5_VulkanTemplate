@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""PS5 Vulkan Template. Run from anywhere in the checkout."""
+# Copyright (C) 2026 Mihawk
+# SPDX-License-Identifier: MIT
+import argparse
+import importlib.util
+import os
+from pathlib import Path
+import shutil
+import sys
+
+root = Path(__file__).resolve().parent
+tools = root/'ps5/tools'
+sys.path.insert(0, str(tools))
+import catalogue
+
+parser = argparse.ArgumentParser(description=__doc__)
+commands = parser.add_subparsers(dest='command', required=True)
+commands.add_parser('doctor').add_argument('--host', action='store_true')
+commands.add_parser('build').add_argument('--ps5', action='store_true', required=True)
+commands.add_parser('list')
+preview = commands.add_parser('preview')
+preview.add_argument('screen')
+preview.add_argument('--state')
+test = commands.add_parser('test')
+test.add_argument('--host', action='store_true', required=True)
+test.add_argument('cases', nargs='*')
+args = parser.parse_args()
+if args.command == 'doctor':
+    missing = [c for c in 'cmake ninja clang clang++ curl zstd git flock'.split() if not shutil.which(c)]
+    missing += [m for m in ('PIL', 'numpy') if not importlib.util.find_spec(m)]
+    if not (root/'external/glm/glm/glm.hpp').exists():
+        missing.append('git submodule update --init external/glm')
+    import ctypes.util
+    if not ctypes.util.find_library('vulkan'):
+        missing.append('Vulkan loader and a compatible driver')
+    if missing:
+        sys.exit('FAIL install or run: ' + ', '.join(missing))
+    print('PASS host build prerequisites')
+elif args.command == 'build':
+    os.execv(tools/'build.sh', ['build.sh'])
+elif args.command == 'list':
+    for d in catalogue.designs():
+        print(f"{d['category']:12} {d['name']:24} " + ('--ui ' + d['id'] if d['starter'] else 'gallery only'))
+else:
+    if args.command == 'preview':
+        ids = [d['id'] for d in catalogue.designs()]
+        cases = ['uikit.' + args.screen if args.screen in ids else args.screen]
+        if args.state:
+            import json
+            states = json.loads((root/'ps5/ui/states.json').read_text())
+            if args.screen != 'uikit' or args.state not in states:
+                sys.exit("use preview uikit --state " + '|'.join(states))
+            for i, action in enumerate(states[args.state]):
+                cases.extend(['--press', f'{10+i*8}:{action}'])
+    else:
+        cases = args.cases or ['full']
+    os.execv(tools/'host-reference.sh', ['host-reference.sh', *cases])

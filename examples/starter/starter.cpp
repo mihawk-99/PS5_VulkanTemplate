@@ -47,7 +47,12 @@ public:
 
 	VulkanExample() : VulkanExampleBase()
 	{
+#if defined(PS5_PROGRAM_ID)
+		title = PS5_TITLE_NAME;
+#else
+#define PS5_PROGRAM_ID "starter"
 		title = "Starter";
+#endif
 		resetCamera();
 		// Vulkan 1.3's dynamic rendering: no render pass or framebuffer objects.
 		// The base class's helpers (beginDynamicRendering) transition the depth
@@ -135,8 +140,8 @@ public:
 		std::vector<VkDynamicState> dynamicStateEnables = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
 		VkPipelineDynamicStateCreateInfo dynamicState = vks::initializers::pipelineDynamicStateCreateInfo(dynamicStateEnables);
 		std::array<VkPipelineShaderStageCreateInfo, 2> shaderStages = {
-			loadShader(getShadersPath() + "starter/model.vert.spv", VK_SHADER_STAGE_VERTEX_BIT),
-			loadShader(getShadersPath() + "starter/model.frag.spv", VK_SHADER_STAGE_FRAGMENT_BIT),
+			loadShader(getShadersPath() + PS5_PROGRAM_ID "/model.vert.spv", VK_SHADER_STAGE_VERTEX_BIT),
+			loadShader(getShadersPath() + PS5_PROGRAM_ID "/model.frag.spv", VK_SHADER_STAGE_FRAGMENT_BIT),
 		};
 		// With dynamic rendering the pipeline names its attachments' formats instead of a render pass
 		VkPipelineRenderingCreateInfo renderingCreateInfo{
@@ -253,4 +258,11 @@ public:
 	}
 };
 
+#if defined(PS5_STANDALONE)
+VulkanExampleBase *createTitle()
+{
+	return new VulkanExample();
+}
+#else
 VULKAN_EXAMPLE_MAIN()
+#endif

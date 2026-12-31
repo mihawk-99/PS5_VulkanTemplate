@@ -298,7 +298,7 @@ public:
 	{
 		if (clockText.empty() || int(time + dt) != int(time)) {
 			clockText = "10:08 AM";
-			if (!ps5TestRun) {
+			if (!ps5_run_config().frames) {
 				const time_t now = std::time(nullptr);
 				if (const auto *local = std::localtime(&now)) {
 					char value[24];

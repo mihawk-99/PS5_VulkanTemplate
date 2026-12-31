@@ -4,6 +4,7 @@
     ps5/tools/new-title.py DIRECTORY --title-id PPSA12345 --name "My Title" [--refresh 60] [--flexible-memory 448] [--force]
     ps5/tools/new-title.py DIRECTORY --title-id PPSA12345 --name "My Title" --ui DESIGN
     ps5/tools/new-title.py --ui list
+    ps5/tools/new-title.py --preview-upgrade DIRECTORY
 
 The new title is this repository's foundation with one program: the base class
 (base/, with its PS5 hooks), the libraries it uses (external/), the PS5 layer
@@ -39,6 +40,9 @@ SPDX-License-Identifier: MIT
 import argparse
 import datetime
 import io
+import tempfile
+import catalogue
+import foundation
 import json
 import re
 import shutil
@@ -67,7 +71,7 @@ TAKEN = {
 }
 
 # What the foundation is: these paths of this repository, at its last commit
-FOUNDATION = ["base", "external", "ps5", "shaders/glsl/base", "LICENSE.md", ".gitignore"]
+FOUNDATION = ["ps5v", "base", "external", "ps5", "shaders/glsl/base", "LICENSE.md", ".gitignore"]
 # ... less what belongs to the samples title only
 LEFT_OUT = re.compile(r"^(base/Vulkan(Android|OHOS)\.|ps5/(reference(/|$)|README\.md|ASSETS\.md|sce_sys(/|$)|assets\.json|tools/new-title\.py))")
 # ... and, for a title without --ui, the GPL-3.0 UI module
@@ -152,22 +156,15 @@ def export(target, ui, revision):
         members = [m for m in tar.getmembers()
                    if not LEFT_OUT.match(m.name) and (ui or not UI_ONLY.match(m.name))]
         tar.extractall(target, members=members, filter="data")
-    glm = subprocess.run(["git", "-C", str(ROOT / "external/glm"), "archive", "--prefix=external/glm/", "HEAD"],
+    glm = subprocess.run(["git", "-C", str(ROOT / "external/glm"), "archive", "--prefix=external/glm/", foundation.glm_revision(ROOT, revision)],
                          capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(glm)) as tar:
         tar.extractall(target, filter="data")
 
 
-def ui_designs(kit):
-    """Map each design to its source path relative to its own repository.
-    The kit's component library is a gallery of pages, not a single screen."""
-    designs = {p.stem: p.relative_to(kit) for p in (kit / "src/concepts").glob("*.cpp")
-               if p.stem not in ("registry", "components")}
-    for path in (ROOT / TEMPLATE_DESIGNS).glob("*.cpp"):
-        if path.stem in designs:
-            sys.exit(f"duplicate UI design {path.stem} in {TEMPLATE_DESIGNS} and the kit")
-        designs[path.stem] = path.relative_to(ROOT)
-    return designs
+def ui_designs(revision):
+    data = subprocess.check_output(["git", "-C", str(ROOT), "show", revision + ":ps5/ui/designs.json"])
+    return {d["id"]: catalogue.source(d) for d in json.loads(data) if d["starter"]}
 
 
 SCREEN_TAIL = """
@@ -203,31 +200,6 @@ def screen_source(root, source, revision, name, pid):
     return text.rstrip("\n") + "\n" + SCREEN_TAIL.format(design=source.stem)
 
 
-def ui_program(text, name, pid, design):
-    """The UI starter, as the title's program: its name, and its own screen."""
-    swaps = [
-        (" * UI starter - the program a homebrew whose face is one of the kit's designs grows from.",
-         f" * {name} - its program, made from the PS5 Vulkan Template's UI starter."),
-        (" * One complete design of PS5_VKHomebrewUI's kit (ps5/ui/kit.hpp) fills the",
-         " * One complete design drawn with PS5_VKHomebrewUI (ps5/ui/kit.hpp) fills the"),
-        (" * program). Here the design is the kit's own Aurora Shelf, a console home\n"
-         " * screen; ps5/tools/new-title.py --ui <design> makes a title whose program is\n"
-         " * this file and whose design is a copy of the one named, in kit/screen.cpp,\n"
-         " * to change at will.",
-         f" * program). The design is this title's copy of \"{design}\", in\n"
-         " * kit/screen.cpp, to change at will."),
-        ("// The design on screen\n", "// The design on screen: this title's own, in kit/screen.cpp\n"),
-        ("\treturn hui::concepts::make_aurora(context);", "\treturn ps5ui::make_screen(context);"),
-        ('title = "UI starter";', f'title = "{name}";'),
-        ('name = "uiscreen";', f'name = "{pid}";'),
-    ]
-    for old, new in swaps:
-        if old not in text:
-            sys.exit(f"examples/uiscreen/uiscreen.cpp no longer has: {old.splitlines()[0]}")
-        text = text.replace(old, new)
-    return text
-
-
 def program_id(name):
     word = re.sub(r"[^a-z0-9]", "", name.lower())
     return word if word and word[0].isalpha() else "title" + word
@@ -243,15 +215,24 @@ def main():
                         help="1024 (the default) asks param.json for 1 GiB; 448 keeps the kernel's default")
     parser.add_argument("--force", action="store_true", help="accept a title id from the taken list")
     parser.add_argument("--ui", metavar="DESIGN", help="start from a template or kit design ('list' names them)")
+    parser.add_argument("--preview-upgrade", type=Path, metavar="TITLE", help="read-only foundation comparison")
     args = parser.parse_args()
+    revision = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    if args.preview_upgrade:
+        folder = args.preview_upgrade
+        with tempfile.TemporaryDirectory() as tmp:
+            ui = json.loads((folder / "foundation.lock.json").read_text())["ui"]
+            export(Path(tmp), ui, revision)
+            candidate = foundation.record(ROOT, Path(tmp), revision, ui)
+            print(json.dumps(foundation.compare(folder, candidate), indent=2))
+        return
     if args.ui != "list" and (args.directory is None or args.title_id is None or args.name is None):
         parser.error("creating a title requires DIRECTORY, --title-id and --name")
     ui = args.ui is not None
     design_owner = None
     if ui:
-        kit = Path(subprocess.run(["bash", str(PS5 / "ui/setup-kit.sh")], capture_output=True, text=True,
-                                  check=True).stdout.strip())
-        designs = ui_designs(kit)
+        designs = ui_designs(revision)
         listing = "The designs: " + ", ".join(sorted(designs))
         if args.ui == "list":
             print(listing)
@@ -268,13 +249,6 @@ def main():
         sys.exit(f"{args.title_id} is {TAKEN[args.title_id]}'s title id; pick another")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}", args.name):
         sys.exit("--name: 1 to 40 letters, digits, spaces, '.', '_' or '-'")
-    revision = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
-                              check=True).stdout.strip()
-    # List new designs during development, but never mix one into an older
-    # foundation. Reject it before creating the destination directory.
-    if ui and template and subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{revision}:{source}"],
-                                          capture_output=True).returncode:
-        sys.exit(f"--ui: commit {source} with the foundation before generating a title")
     if subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", *FOUNDATION, *STARTERS[ui]],
                       capture_output=True, text=True).stdout.strip():
         print("note: the foundation has uncommitted changes; the new title gets its last commit")
@@ -290,7 +264,7 @@ def main():
         (target / "examples/uiscreen").rename(target / f"examples/{pid}")
         (target / f"examples/{pid}/uiscreen.cpp").rename(target / f"examples/{pid}/{pid}.cpp")
         program = target / f"examples/{pid}/{pid}.cpp"
-        program.write_text(ui_program(program.read_text(), args.name, pid, args.ui))
+        kit = Path(subprocess.check_output(["bash", target / "ps5/ui/setup-kit.sh"], text=True).strip())
         (target / f"examples/{pid}/kit").mkdir()
         origin = target if template else kit
         pin = revision if template else (kit / ".revision").read_text().split()[0]
@@ -300,23 +274,12 @@ def main():
         (target / "examples/starter").rename(target / f"examples/{pid}")
         (target / f"examples/{pid}/starter.cpp").rename(target / f"examples/{pid}/{pid}.cpp")
         (target / "shaders/glsl/starter").rename(target / f"shaders/glsl/{pid}")
-        program = target / f"examples/{pid}/{pid}.cpp"
-        text = program.read_text()
-        text = text.replace(" * Starter - the program a new PS5 homebrew grows from.", f" * {args.name} - its program, made from the PS5 Vulkan Template starter.")
-        text = text.replace('title = "Starter";', f'title = "{args.name}";')
-        text = text.replace('"starter/model.', f'"{pid}/model.')
-        program.write_text(text)
 
-    # The programs it links: this one
-    samples = target / "ps5/src/samples.cpp"
-    text = samples.read_text()
-    start = text.index("#define PS5_SAMPLES")
-    end = text.index("#define SAMPLE(id, menu, title, description) \\\n\tnamespace")
-    text = (text[:start] + "#define PS5_SAMPLES \\\n"
-            f"\tSAMPLE({pid}, true, \"{args.name}\", \"{args.name}\")\n\n" + text[end:])
-    # ... with no variants: those are the samples title's
-    text = re.sub(r"#define PS5_VARIANTS \\\n(\tVARIANTS\(.*\)( \\)?\n)+", "#define PS5_VARIANTS\n", text)
-    samples.write_text(text)
+    record = dict(id=pid, menu=True, title=args.name, description=args.name, source=pid + ".cpp",
+                  factory="createTitle", features="graphics" if ui else "dynamicRendering", shaders=not ui)
+    (target / "ps5/programs.json").write_text(json.dumps([record], indent=2) + "\n")
+    lock = foundation.record(ROOT, target, revision, ui)
+    (target / "foundation.lock.json").write_text(json.dumps(lock, sort_keys=True, indent=2) + "\n")
 
     # Its identity
     (target / "ps5/sce_sys").mkdir(parents=True, exist_ok=True)
@@ -324,7 +287,7 @@ def main():
     icon(target / "ps5/sce_sys/icon0.png", args.name)
 
     # Its assets: the overlay's font and the starter's model, fetched or made at build time
-    manifest = json.loads((PS5 / "assets.json").read_text())
+    manifest = json.loads(subprocess.check_output(["git", "-C", str(ROOT), "show", revision + ":ps5/assets.json"]))
     kept = []
     for asset in manifest["assets"]:
         if asset["path"] == "Roboto-Medium.ttf":
@@ -399,7 +362,7 @@ change them, and its Quit ends the title.
   copies across as it stands: every sample is a class on the same base.
 - **Assets** go in `ps5/assets.json`, each with its origin and licence; only assets
   with a clear licence are shipped (`ps5/ASSETS.md` is written from it).
-- **More programs**: another `SAMPLE(...)` line in `ps5/src/samples.cpp` turns the
+- **More programs**: another record in `ps5/programs.json` turns the
   title into a menu of them, as Vulkan Template is.
 - How the foundation works, its test runs and its tools: PS5_VulkanTemplate's
   `ps5/README.md`; the agent skills for this stack are in its `skills/`.

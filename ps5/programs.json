@@ -1,0 +1,173 @@
+[
+  {
+    "id": "starter",
+    "menu": true,
+    "title": "Starter",
+    "description": "The program a new homebrew grows from: a textured, lit glTF model and a settings window",
+    "source": "starter.cpp",
+    "features": "dynamicRendering",
+    "shaders": true
+  },
+  {
+    "id": "gltfloading",
+    "menu": true,
+    "title": "glTF model loading",
+    "description": "A glTF scene: meshes, materials, textures, node hierarchy",
+    "source": "gltfloading.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "texturemipmapgen",
+    "menu": true,
+    "title": "Mipmaps made at run time",
+    "description": "A texture's mip chain made with image blits, and how filtering uses it",
+    "source": "texturemipmapgen.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "pbrtexture",
+    "menu": true,
+    "title": "Physically based rendering",
+    "description": "Metal and roughness maps lit by an HDR environment (image based lighting)",
+    "source": "pbrtexture.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "shadowmapping",
+    "menu": true,
+    "title": "Shadow mapping",
+    "description": "A directional light's depth map, filtered with PCF",
+    "source": "shadowmapping.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "deferred",
+    "menu": true,
+    "title": "Deferred shading",
+    "description": "A G-buffer in several render targets, then many lights in one pass",
+    "source": "deferred.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "bloom",
+    "menu": true,
+    "title": "Bloom",
+    "description": "Bright parts blurred in two separable passes and added back",
+    "source": "bloom.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "multisampling",
+    "menu": true,
+    "title": "Multisampling (MSAA)",
+    "description": "Anti-aliasing with multisampled attachments resolved at the end of the pass",
+    "source": "multisampling.cpp",
+    "features": "MSAA",
+    "shaders": true
+  },
+  {
+    "id": "instancing",
+    "menu": true,
+    "title": "Instancing",
+    "description": "Thousands of rocks in one draw, each with data of its own",
+    "source": "instancing.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "indirectdraw",
+    "menu": true,
+    "title": "Indirect drawing",
+    "description": "Draw calls read from a GPU buffer, many meshes and instances each",
+    "source": "indirectdraw.cpp",
+    "features": "indirect draw",
+    "shaders": true
+  },
+  {
+    "id": "computeparticles",
+    "menu": true,
+    "title": "Compute particles",
+    "description": "A particle system moved by a compute shader and drawn as points",
+    "source": "computeparticles.cpp",
+    "features": "compute queue",
+    "shaders": true
+  },
+  {
+    "id": "descriptorindexing",
+    "menu": true,
+    "title": "Bindless textures",
+    "description": "One descriptor array of textures, indexed per object in the shader",
+    "source": "descriptorindexing.cpp",
+    "features": "descriptor indexing",
+    "shaders": true
+  },
+  {
+    "id": "dynamicrendering",
+    "menu": true,
+    "title": "Dynamic rendering",
+    "description": "Rendering without render pass and framebuffer objects",
+    "source": "dynamicrendering.cpp",
+    "features": "dynamicRendering",
+    "shaders": true
+  },
+  {
+    "id": "imgui",
+    "menu": true,
+    "title": "On-screen UI",
+    "description": "Dear ImGui drawn over a 3D scene, with windows of its own",
+    "source": "main.cpp",
+    "features": "graphics",
+    "shaders": true
+  },
+  {
+    "id": "meshshader",
+    "menu": true,
+    "title": "Mesh shaders",
+    "description": "Geometry made by task and mesh shaders, with no vertex input",
+    "source": "meshshader.cpp",
+    "features": "meshShader, taskShader",
+    "shaders": true
+  },
+  {
+    "id": "rayquery",
+    "menu": true,
+    "title": "Ray queries",
+    "description": "Shadows traced against an acceleration structure from a fragment shader",
+    "source": "rayquery.cpp",
+    "features": "rayQuery, accelerationStructure",
+    "shaders": true
+  },
+  {
+    "id": "uikit",
+    "menu": false,
+    "title": "Homebrew UI",
+    "description": "Browse interactive interface designs. L1/R1 switch designs, hold OPTIONS to come back",
+    "source": "uikit.cpp",
+    "features": "graphics",
+    "shaders": false
+  },
+  {
+    "id": "uioverlay",
+    "menu": true,
+    "title": "UI over a game",
+    "description": "The kit's HUD and a frosted pause menu (OPTIONS) over a 3D scene; hold OPTIONS to come back",
+    "source": "uioverlay.cpp",
+    "features": "dynamicRendering",
+    "shaders": true
+  },
+  {
+    "id": "uiscreen",
+    "menu": false,
+    "title": "UI starter",
+    "description": "The program a UI homebrew grows from: one of the kit's designs, full screen; hold OPTIONS to come back",
+    "source": "uiscreen.cpp",
+    "features": "graphics",
+    "shaders": false
+  }
+]

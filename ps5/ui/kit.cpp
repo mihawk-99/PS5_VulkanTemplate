@@ -114,7 +114,7 @@ hui::InputFrame Kit::scripted(const char *program, uint32_t frame) const
 {
 	hui::InputFrame input;
 	input.connected = true;
-	for (const Ps5Press &press : ps5Presses) {
+	for (const Ps5Press &press : ps5_run_config().presses) {
 		if (press.frame != frame || press.program != program) {
 			continue;
 		}
@@ -225,7 +225,7 @@ int loadedTheme = -2; // -2: not read yet
 
 int active_theme_index()
 {
-	if (ps5TestRun) {
+	if (ps5_run_config().frames) {
 		return themeIndex(defaultTheme);
 	}
 	if (loadedTheme == -2) {
@@ -254,7 +254,7 @@ bool set_active_theme(int index)
 	if (index < 0 || index >= (int)all.size()) {
 		return false;
 	}
-	if (ps5TestRun) {
+	if (ps5_run_config().frames) {
 		return true; // the picker alone shows the scripted change
 	}
 	loadedTheme = index;

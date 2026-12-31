@@ -3,7 +3,7 @@
  *
  * A launch by hand shows the menu (launcher.cpp) and runs the sample chosen
  * until OPTIONS is pressed, then shows the menu again. A title with one
- * program (src/samples.cpp) runs it at once instead, until it ends itself.
+ * program (programs.json) runs it at once instead, until it ends itself.
  *
  * A test run is a launch that finds /app0/test-run.txt, which ps5/tools/run.sh
  * writes just before it and the launch deletes:
@@ -32,7 +32,7 @@
 #include <cstring>
 #include <cstdarg>
 #include <fstream>
-#include <map>
+#include <memory>
 #include <sstream>
 
 #if !defined(PS5_HOST_REFERENCE)
@@ -46,12 +46,8 @@ extern "C" VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vk_icdGetInstanceProcAddr(Vk
 
 namespace {
 
-const char *const testRunPath = PS5_APP_ROOT "/test-run.txt";
 const char *const resultsPath = PS5_APP_ROOT "/test-results.txt";
 FILE *results = nullptr;
-// test-run.txt's "orbit <program> <degrees a second>" lines
-std::map<std::string, float> orbits;
-
 /* A test run's line: to klog, and to the results file, flushed at once so a
  * run that crashes keeps what came before. */
 __attribute__((format(printf, 1, 2))) void report(const char *format, ...)
@@ -69,78 +65,6 @@ __attribute__((format(printf, 1, 2))) void report(const char *format, ...)
 }
 const char *const screenshotDir = PS5_APP_ROOT "/screenshots";
 
-struct TestRun {
-	uint32_t frames{ 0 };
-	bool screenshot{ false };
-	std::vector<std::string> samples;
-};
-
-bool readTestRun(TestRun &run)
-{
-	std::ifstream file(testRunPath);
-	if (!file) {
-		return false;
-	}
-	std::string line;
-	while (std::getline(file, line)) {
-		std::istringstream words(line);
-		std::string key;
-		if (!(words >> key)) {
-			continue;
-		}
-		if (key == "frames") {
-			words >> run.frames;
-		} else if (key == "screenshot") {
-			run.screenshot = true;
-		} else if (key == "samples") {
-			for (std::string id; words >> id;) {
-				run.samples.push_back(id);
-			}
-		} else if (key == "press") {
-			Ps5Press press;
-			if (words >> press.program >> press.frame >> press.action) {
-				ps5Presses.push_back(press);
-			}
-		} else if (key == "beat") {
-			words >> ps5Beat;
-		} else if (key == "orbit") {
-			// "orbit 20" for every program, "orbit deferred 8" for one
-			std::string first, second;
-			words >> first;
-			if (words >> second) {
-				orbits[first] = std::stof(second);
-			} else {
-				ps5Orbit = std::stof(first);
-			}
-		} else if (key == "overlay") {
-			std::string value;
-			words >> value;
-			ps5HideOverlay = value == "off";
-		} else {
-			say("test run: unknown line \"%s\"", line.c_str());
-		}
-	}
-	file.close();
-	remove(testRunPath);
-	if (run.frames == 0) {
-		run.frames = 300;
-	}
-	return true;
-}
-
-struct Result {
-	bool ok{ false };
-	uint32_t frames{ 0 };
-	double seconds{ 0.0 };
-	double steadyFps{ 0.0 };
-	std::string error;
-};
-
-double now()
-{
-	return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-
 /* One sample from start to end, on an instance and a device of its own. A
  * fatal error in it (vks::tools::exitFatal) arrives here as an exception: the
  * sample is ended and the title carries on. */
@@ -148,53 +72,25 @@ Result runSample(const Ps5Sample &sample, uint32_t frameBudget, const std::strin
 	bool optionsEnds = true, const std::string &variant = "")
 {
 	Result result;
-	VulkanExampleBase *example = nullptr;
 	// A variant is reported, and its picture saved, under "id.variant"
 	const std::string name = variant.empty() ? sample.id : std::string(sample.id) + "." + variant;
 	report("sample %s: starts", name.c_str());
 	const double start = now();
 	try {
-		example = sample.create();
-		// A test run is deterministic: upstream's samples seed their random
-		// generators with 0 when benchmark.active is set, and the render loop
-		// steps time by 1/60 s a frame (base/vulkanexamplebase.cpp)
-		example->benchmark.active = frameBudget > 0;
-		example->ps5.frameBudget = frameBudget;
-		example->ps5.screenshotPath = screenshotPath;
+		const auto &run = ps5_run_config();
+		std::unique_ptr<VulkanExampleBase> example(sample.create());
+		if (!example) throw std::runtime_error("no program");
 		example->ps5.optionsEnds = optionsEnds;
 		example->ps5.variant = variant;
-		const auto orbit = orbits.find(name);
-		example->ps5.orbit = !frameBudget ? 0.0f : orbit != orbits.end() ? orbit->second : ps5Orbit;
-		if (frameBudget && ps5HideOverlay && strcmp(sample.id, "imgui") != 0) {
+		const auto orbit = run.orbits.find(name);
+		example->ps5.orbit = !frameBudget ? 0.0f : orbit != run.orbits.end() ? orbit->second : run.orbit;
+		if (frameBudget && run.hideOverlay && strcmp(sample.id, "imgui") != 0) {
 			example->settings.overlay = false;
 		}
-		if (!example->initVulkan()) {
-			throw std::runtime_error("initVulkan failed");
-		}
-		example->prepare();
-		const double loopStart = now();
-		example->renderLoop();
-		const double end = now();
-		result.frames = example->ps5.framesDrawn;
-		result.seconds = end - start;
-		// The frame rate once the first frames (pipeline compiles, uploads) are
-		// behind it, up to the last frame (whose screenshot takes its time)
-		const auto &times = example->ps5;
-		if (times.halfwayTime > 0.0 && times.lastFrameTime > times.halfwayTime) {
-			result.steadyFps = (frameBudget - 1 - frameBudget / 2) / (times.lastFrameTime - times.halfwayTime);
-		} else if (end > loopStart) {
-			result.steadyFps = result.frames / (end - loopStart);
-		}
-		result.ok = true;
+		result = ps5_run_program(example.release(), frameBudget, screenshotPath);
 	} catch (const std::exception &e) {
 		result.error = e.what();
 		result.seconds = now() - start;
-	}
-	if (example) {
-		if (example->vulkanDevice) {
-			vkDeviceWaitIdle(example->vulkanDevice->logicalDevice);
-		}
-		delete example;
 	}
 	if (result.ok) {
 		report("sample %s: ok, %u frames in %.2f s, %.1f fps after the first half", name.c_str(), result.frames,
@@ -205,7 +101,7 @@ Result runSample(const Ps5Sample &sample, uint32_t frameBudget, const std::strin
 	return result;
 }
 
-/* The variants samples.cpp lists for a sample; none for most */
+/* The variants the catalogue lists for a sample; none for most */
 std::vector<std::string> variantsOf(const Ps5Sample &sample)
 {
 	std::vector<std::string> names;
@@ -226,9 +122,9 @@ struct Chosen {
 	std::string name() const { return variant.empty() ? sample->id : std::string(sample->id) + "." + variant; }
 };
 
-int runTests(const TestRun &run)
+int runTests(const RunConfig &run)
 {
-	ps5TestRun = true;
+	RunScope scope(run);
 	std::vector<Chosen> chosen;
 	const bool launcher = std::find(run.samples.begin(), run.samples.end(), "launcher") != run.samples.end();
 	bool start = false, themes = false;
@@ -275,39 +171,23 @@ int runTests(const TestRun &run)
 	report("test run: %zu samples, %u frames each%s", chosen.size() + screens, run.frames,
 		run.screenshot ? ", a screenshot of each" : "");
 	int failed = 0;
-	if (launcher) {
-		// The menu as a launch by hand shows it, ended by the budget instead of the pad
-		report("sample launcher: starts");
-		const double start = now();
-		const std::string screenshot = run.screenshot ? std::string(screenshotDir) + "/launcher.ppm" : "";
-		if (run.screenshot) {
-			remove(screenshot.c_str());
+	auto screen = [&](const char *name, auto draw) {
+		report("sample %s: starts", name);
+		const double began = now();
+		const std::string path = run.screenshot ? std::string(screenshotDir) + "/" + name + ".ppm" : "";
+		if (run.screenshot) remove(path.c_str());
+		try {
+			draw(path);
+			report("sample %s: ok, %u frames in %.2f s", name, run.frames, now() - began);
+		} catch (const std::exception &e) {
+			report("sample %s: FAILED: %s", name, e.what());
+			failed++;
 		}
-		ps5_run_launcher(-1, "", run.frames, screenshot);
-		report("sample launcher: ok, %u frames in %.2f s", run.frames, now() - start);
-	}
+	};
+	if (launcher) screen("launcher", [&](auto &path) { ps5_run_launcher(-1, "", run.frames, path); });
 #if defined(PS5_UI)
-	if (start) {
-		// The start screen as a launch by hand shows it, ended by the budget
-		report("sample start: starts");
-		const double began = now();
-		const std::string screenshot = run.screenshot ? std::string(screenshotDir) + "/start.ppm" : "";
-		if (run.screenshot) {
-			remove(screenshot.c_str());
-		}
-		ps5_run_start(0, run.frames, screenshot);
-		report("sample start: ok, %u frames in %.2f s", run.frames, now() - began);
-	}
-	if (themes) {
-		report("sample themes: starts");
-		const double began = now();
-		const std::string screenshot = run.screenshot ? std::string(screenshotDir) + "/themes.ppm" : "";
-		if (run.screenshot) {
-			remove(screenshot.c_str());
-		}
-		ps5_run_theme_picker(run.frames, screenshot);
-		report("sample themes: ok, %u frames in %.2f s", run.frames, now() - began);
-	}
+	if (start) screen("start", [&](auto &path) { ps5_run_start(0, run.frames, path); });
+	if (themes) screen("themes", [&](auto &path) { ps5_run_theme_picker(run.frames, path); });
 #endif
 	for (const Chosen &entry : chosen) {
 		const std::string screenshot = run.screenshot ? std::string(screenshotDir) + "/" + entry.name() + ".ppm" : "";
@@ -387,7 +267,7 @@ int main()
 #endif
 
 	int status = 0;
-	TestRun run;
+	RunConfig run;
 	if (readTestRun(run)) {
 		status = runTests(run);
 	} else if (ps5SampleCount == 1) {

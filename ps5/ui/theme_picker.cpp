@@ -256,18 +256,5 @@ public:
 void ps5_run_theme_picker(uint32_t frameBudget, const std::string &screenshotPath)
 {
 	ThemePicker *picker = new ThemePicker();
-	picker->benchmark.active = frameBudget > 0;
-	picker->ps5.frameBudget = frameBudget;
-	picker->ps5.screenshotPath = screenshotPath;
-	try {
-		picker->initVulkan();
-		picker->prepare();
-		picker->renderLoop();
-	} catch (const std::exception &e) {
-		say("themes: %s", e.what());
-	}
-	if (picker->vulkanDevice) {
-		vkDeviceWaitIdle(picker->vulkanDevice->logicalDevice);
-	}
-	delete picker;
+	ps5_screen_result(ps5_run_program(picker, frameBudget, screenshotPath));
 }

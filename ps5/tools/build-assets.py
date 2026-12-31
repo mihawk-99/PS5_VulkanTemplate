@@ -30,9 +30,10 @@ from pathlib import Path
 
 PS5 = Path(__file__).resolve().parent.parent
 ROOT = PS5.parent
-BUILD = ROOT / "build" / "ps5"
-DOWNLOADS = BUILD / "downloads"
-GENERATED = BUILD / "generated"
+BUILD = Path(os.environ.get("PS5_BUILD_DIR", ROOT / "build/ps5"))
+CACHE = Path(os.environ.get("PS5_ASSET_CACHE", ROOT / "build/ps5"))
+DOWNLOADS = CACHE / "downloads"
+GENERATED = CACHE / "generated"
 KIT = ROOT / ".deps" / "hui"
 
 
@@ -142,7 +143,9 @@ def install(folder):
             shutil.copy2(licence, staging / "LICENSES" / licence.name)
         installed.append(asset)
     (staging / "NOTICES.txt").write_text(notices_text(installed))
-    if destination.exists():
+    if destination.is_symlink():
+        destination.unlink()  # Older host builds linked directly into dist.
+    elif destination.exists():
         shutil.rmtree(destination)
     staging.rename(destination)
     size = sum(f.stat().st_size for f in destination.rglob("*") if f.is_file())

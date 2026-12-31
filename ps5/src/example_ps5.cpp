@@ -14,12 +14,6 @@
 
 #include <sys/stat.h>
 
-bool ps5TestRun = false;
-std::vector<Ps5Press> ps5Presses;
-float ps5Beat = 0.5f;
-float ps5Orbit = 0.0f;
-bool ps5HideOverlay = false;
-
 #if defined(PS5_HOST_REFERENCE)
 /* The host reference build can record a reel for the README: with PS5_RECORD set
  * to a command (an ffmpeg reading raw 1920x1080 RGB from its standard input),

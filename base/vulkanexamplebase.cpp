@@ -805,17 +805,8 @@ void VulkanExampleBase::updateOverlay()
 
 	ImGui::NewFrame();
 #if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
-	// PS5: let the title's theme set the window corners. Use the sample's
-	// name once, and leave the rate out until there is a measurement.
-	ImGui::SetNextWindowPos(ImVec2(24 * ui.scale, 24 * ui.scale));
-	const float titleWidth = ImGui::CalcTextSize(title.c_str()).x + 2 * ImGui::GetFrameHeight() + 2 * ImGui::GetStyle().WindowPadding.x;
-	ImGui::SetNextWindowSizeConstraints(ImVec2(titleWidth, 0), ImVec2((float)width, (float)height));
-	ImGui::Begin(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
-	ImGui::TextDisabled("%s", deviceProperties.deviceName);
-	ImGui::TextDisabled("%s   /   %u x %u", shaderDir.c_str(), width, height);
-	if (lastFPS > 0) {
-		ImGui::Text("%.2f ms   /   %u fps", 1000.0f / lastFPS, lastFPS);
-	}
+	extern void ps5BeginSettings(const std::string &, const char *, const std::string &, float, uint32_t, uint32_t, uint32_t);
+	ps5BeginSettings(title, deviceProperties.deviceName, shaderDir, ui.scale, width, height, lastFPS);
 #else
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0);
 	ImGui::SetNextWindowPos(ImVec2(10 * ui.scale, 10 * ui.scale));
@@ -1099,11 +1090,22 @@ VulkanExampleBase::VulkanExampleBase()
 
 VulkanExampleBase::~VulkanExampleBase()
 {
+#if defined(VK_EXAMPLE_PS5)
+	// An initialization failure can end the program before volk loads device calls.
+	if (!device) {
+		delete vulkanDevice;
+		if (instance) vkDestroyInstance(instance, nullptr);
+		return;
+	}
+#endif
 	// Clean up Vulkan resources
 	swapChain.cleanup();
 	if (descriptorPool != VK_NULL_HANDLE) {
 		vkDestroyDescriptorPool(device, descriptorPool, nullptr);
 	}
+#if defined(VK_EXAMPLE_PS5)
+	if (cmdPool && drawCmdBuffers[0])
+#endif
 	destroyCommandBuffers();
 	if (renderPass != VK_NULL_HANDLE) {
 		vkDestroyRenderPass(device, renderPass, nullptr);
@@ -1128,7 +1130,11 @@ VulkanExampleBase::~VulkanExampleBase()
 	for (auto& semaphore : renderCompleteSemaphores) {
 		vkDestroySemaphore(device, semaphore, nullptr);
 	}
+#if defined(VK_EXAMPLE_PS5)
+	if (settings.overlay && ui.device) {
+#else
 	if (settings.overlay) {
+#endif
 		ui.freeResources();
 	}
 #if defined(VK_EXAMPLE_PS5)

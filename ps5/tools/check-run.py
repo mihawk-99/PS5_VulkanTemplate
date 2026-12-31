@@ -21,6 +21,9 @@ SPDX-License-Identifier: MIT
 
 import argparse
 import io
+import json
+import os
+import subprocess
 import re
 import sys
 from ftplib import FTP, error_perm
@@ -40,40 +43,30 @@ DRIVER_ERROR = re.compile(r"\bradv(/ps5)?: .*(error|fail)|MESA: error|amdgpu: .*
 REFERENCE_TOLERANCE = 12.0
 
 
-def samples_in_build():
-    listing = ROOT / "build" / "ps5" / "samples.txt"
-    if not listing.is_file():
-        sys.exit("no build/ps5/samples.txt: build the title first (ps5/tools/build.sh)")
-    return [s for s in listing.read_text().strip().split(";") if s]
-
-
-def samples_in_menu():
-    text = (PS5 / "src" / "samples.cpp").read_text()
-    return [m.group(1) for m in re.finditer(r"\n\s*SAMPLE\((\w+),\s*true,", text)]
-
-
-def variants():
-    """VARIANTS(id, "a b c") lines of samples.cpp: a run names them id.a, id.b..."""
-    text = (PS5 / "src" / "samples.cpp").read_text()
-    return {m.group(1): m.group(2).split() for m in re.finditer(r"\n\s*VARIANTS\((\w+),\s*\"([^\"]*)\"\)", text)}
-
-
 def resolve(words):
-    built = samples_in_build()
-    listed = variants()
-    chosen = []
+    directory = Path(os.environ.get("PS5_BUILD_DIR", ROOT / "build/ps5"))
+    listing = directory / "catalogue.json"
+    if not listing.exists():
+        sys.exit(f"missing {listing}, configure this target first")
+    data = json.loads(listing.read_text())
+    programs = data["programs"]
+    menu = [p["id"] for p in programs if p["menu"]]
+    variants = {p["id"]: [p["id"] + "." + v for v in p["variants"]] for p in programs}
+    valid = [*data["menus"], *variants, *(v for vs in variants.values() for v in vs)]
+    selected = []
     for word in words:
-        ids = built if word == "all" else samples_in_menu() if word == "menu" else [word]
-        for sample in ids:
-            base = sample.split(".")[0]
-            if base not in built and sample not in ("launcher", "start", "themes"):  # the menu, the start screen, Themes
-                sys.exit(f"{base} is not linked into the title (ps5/src/samples.cpp)")
-            # "all" and "menu" run a sample's variants instead of the sample
-            names = [f"{sample}.{v}" for v in listed[sample]] if word in ("all", "menu") and sample in listed else [sample]
-            for name in names:
-                if name not in chosen:
-                    chosen.append(name)
-    print("\n".join(chosen))
+        if word == "full":
+            selected.extend(valid)
+        elif word in ("all", "menu"):
+            for key in (menu if word == "menu" else variants):
+                selected.extend(variants[key] or [key])
+        elif word in valid:
+            selected.append(word)
+        else:
+            sys.exit(f"unknown case {word} in {listing}")
+    if not selected:
+        sys.exit("empty selection")
+    print("\n".join(dict.fromkeys(selected)))
 
 
 def fetch(names, run_dir):
@@ -102,8 +95,13 @@ def picture_checks(sample, ppm, run_dir, compare):
     try:
         from PIL import Image, ImageStat
     except ImportError:
-        return [], "no Pillow: picture not checked"
-    image = Image.open(ppm).convert("RGB")
+        return ["Pillow required for picture checks"], ""
+    try:
+        image = Image.open(ppm).convert("RGB")
+    except OSError as e:
+        return [f"invalid capture: {e}"], ""
+    if image.size != (1920, 1080):
+        return [f"wrong capture size {image.size}"], ""
     png = run_dir / f"{sample}.png"
     image.save(png)
     problems = []
@@ -118,14 +116,20 @@ def picture_checks(sample, ppm, run_dir, compare):
         diff = sum(ImageStat.Stat(__import__("PIL.ImageChops", fromlist=["x"]).difference(small, ref)).mean) / 3
         note += f", {diff:.1f} from the reference"
         if diff > REFERENCE_TOLERANCE:
+            from PIL import ImageChops
+            sheet = Image.new("RGB", (ref.width * 3, ref.height))
+            for i, part in enumerate([ref, small, ImageChops.difference(ref, small)]):
+                sheet.paste(part, (i * ref.width, 0))
+            sheet.save(run_dir / f"{sample}.diff.png")
             problems.append(f"{diff:.1f} from the reference (tolerance {REFERENCE_TOLERANCE})")
     return problems, note
 
 
-def check(run_dir, samples):
+def check(run_dir, samples, host=False, save=False, scripted=False):
+
     run_dir = Path(run_dir)
     # klog, or without a klog capture the title's own test-results.txt
-    source = run_dir / "klog.log"
+    source = run_dir / ("log.txt" if host else "klog.log")
     if not source.is_file() or not SAMPLE_LINE.search(source.read_text(errors="replace")):
         source = run_dir / "test-results.txt"
     log = source.read_text(errors="replace") if source.is_file() else ""
@@ -135,9 +139,15 @@ def check(run_dir, samples):
     compare = bool(budget) and budget.group(1) == "300"
     crashes = [line for line in log.splitlines() if CRASH.search(line)]
     driver_errors = [line for line in log.splitlines() if DRIVER_ERROR.search(line)]
-    fetched = fetch([s for s in samples if results.get(s, ("",))[0] == "ok"], run_dir)
+    if host:
+        fetched = {s: run_dir / (s + ".ppm") for s in samples if (run_dir / (s + ".ppm")).exists()}
+    else:
+        fetched = fetch([s for s in samples if results.get(s, ("",))[0] == "ok"], run_dir)
 
-    rows, failed = [], 0
+    rows, failed, cases = [], 0, []
+    if host and "ends: status 0" not in log:
+        failed += 1
+        rows.append("Host did not exit cleanly")
     for sample in samples:
         status, detail = results.get(sample, ("missing", "no klog line"))
         problems = [] if status == "ok" else [f"{status}: {detail}"]
@@ -146,11 +156,14 @@ def check(run_dir, samples):
             if sample not in fetched:
                 problems.append("no screenshot")
             else:
-                more, note = picture_checks(sample, fetched[sample], run_dir, compare)
+                more, note = picture_checks(sample, fetched[sample], run_dir, compare and not save and not scripted)
+                if host and compare and not save and not scripted and (PS5 / "reference").is_dir() and not (PS5 / "reference" / f"{sample}.png").exists():
+                    more.append("missing baseline")
                 problems += more
         fps = re.search(r"([\d.]+) fps", detail)
         verdict = "PASS" if not problems else "FAIL"
         failed += verdict == "FAIL"
+        cases.append(dict(id=sample, verdict=verdict, timing=detail, errors=problems, image=note))
         rows.append(f"{verdict}  {sample:<20} {fps.group(1) + ' fps' if fps else '':>11}  "
                     f"{'; '.join(problems) if problems else note}")
     lines = rows + [""]
@@ -162,7 +175,19 @@ def check(run_dir, samples):
         lines += ["driver error lines in klog:"] + [f"  {e}" for e in driver_errors[:10]]
     lines.append(f"{len(samples) - sum(r.startswith('FAIL') for r in rows)} of {len(samples)} samples pass"
                  + ("" if not (crashes or driver_errors) else ", klog is not clean")
-                 + ("" if source.name == "klog.log" else " (no klog capture: crash records and driver messages were not checked)"))
+                 + ("" if host or source.name == "klog.log" else " (no klog capture: crash records and driver messages were not checked)"))
+    if host and save and not failed:
+        from PIL import Image
+        (PS5 / "reference").mkdir(exist_ok=True)
+        for sample, path in fetched.items():
+            Image.open(path).convert("RGB").resize((480, 270), Image.Resampling.LANCZOS).save(
+                PS5 / "reference" / f"{sample}.png", optimize=True)
+    revision = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True,
+                              capture_output=True).stdout.strip()
+    renderer = re.findall(r"renderer: (.+)", log)
+    (run_dir / "results.json").write_text(json.dumps(dict(revision=revision, host=host,
+        renderer=sorted(set(renderer)), klog=source.name == "klog.log", cases=cases,
+        passed=not failed, frames=int(budget[1]) if budget else None), indent=2) + "\n")
     text = "\n".join(lines)
     (run_dir / "summary.txt").write_text(text + "\n")
     print(text)

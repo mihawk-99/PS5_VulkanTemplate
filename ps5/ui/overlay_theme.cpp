@@ -126,3 +126,19 @@ bool ps5OverlayFont(std::string &path, float &size)
 	}
 	return true;
 }
+
+void ps5BeginSettings(const std::string &title, const char *gpu, const std::string &shaderDir, float scale,
+	uint32_t width, uint32_t height, uint32_t lastFPS)
+{
+	// PS5: let the title's theme set the window corners. Use the sample's
+	// name once, and leave the rate out until there is a measurement.
+	ImGui::SetNextWindowPos(ImVec2(24 * scale, 24 * scale));
+	const float titleWidth = ImGui::CalcTextSize(title.c_str()).x + 2 * ImGui::GetFrameHeight() + 2 * ImGui::GetStyle().WindowPadding.x;
+	ImGui::SetNextWindowSizeConstraints(ImVec2(titleWidth, 0), ImVec2((float)width, (float)height));
+	ImGui::Begin(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
+	ImGui::TextDisabled("%s", gpu);
+	ImGui::TextDisabled("%s   /   %u x %u", shaderDir.c_str(), width, height);
+	if (lastFPS > 0) {
+		ImGui::Text("%.2f ms   /   %u fps", 1000.0f / lastFPS, lastFPS);
+	}
+}

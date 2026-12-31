@@ -13,10 +13,11 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <map>
 
 class VulkanExampleBase;
 
-/* One sample linked into the title (samples.cpp). */
+/* One sample linked into the title (programs.json). */
 struct Ps5Sample {
 	const char *id;          // its folder under examples/ and shaders/glsl/
 	const char *title;       // the name the menu shows
@@ -28,7 +29,7 @@ struct Ps5Sample {
 extern const Ps5Sample ps5Samples[];
 extern const size_t ps5SampleCount;
 
-/* A sample's variants for test runs (samples.cpp): its id, and the variant
+/* A sample's variants for test runs (programs.json): its id, and the variant
  * names separated by spaces. */
 struct Ps5Variants {
 	const char *id;
@@ -40,7 +41,6 @@ extern const size_t ps5VariantCount;
 
 /* Set for the whole of a test run (main.cpp): what a person chose earlier (the
  * title's theme) must not change a test's pictures. */
-extern bool ps5TestRun;
 
 /* What a test run's test-run.txt adds to a plain run (main.cpp reads it, and
  * the launch deletes it): a scripted pad for the kit's programs ("press
@@ -55,10 +55,41 @@ struct Ps5Press {
 	uint32_t frame;
 	std::string action;
 };
-extern std::vector<Ps5Press> ps5Presses;
-extern float ps5Beat;
-extern float ps5Orbit;
-extern bool ps5HideOverlay;
+struct RunConfig {
+	uint32_t frames = 0;
+	bool screenshot = false, hideOverlay = false;
+	float beat = 0.5f, orbit = 0;
+	std::vector<std::string> samples;
+	std::vector<Ps5Press> presses;
+	std::map<std::string, float> orbits;
+};
+
+bool readTestRun(RunConfig &run);
+// Read-only while a launch owns the configuration. Interactive defaults outside it.
+const RunConfig &ps5_run_config();
+struct RunScope {
+	explicit RunScope(const RunConfig &config);
+	~RunScope();
+	RunScope(const RunScope &) = delete;
+	RunScope &operator=(const RunScope &) = delete;
+private:
+	const RunConfig *previous;
+};
+
+struct Result {
+	int selection = -1;
+	bool ok{ false };
+	uint32_t frames{ 0 };
+	double seconds{ 0.0 };
+	double steadyFps{ 0.0 };
+	std::string error;
+};
+
+// Takes ownership of the new program. Selection points into it until teardown.
+double now();
+Result ps5_run_program(VulkanExampleBase *program, uint32_t budget, const std::string &capture,
+	const int *selection = nullptr);
+int ps5_screen_result(const Result &result);
 
 /* The pad, shared by every sample and the launcher (example_ps5.cpp). */
 struct pad &ps5_pad();

@@ -123,6 +123,11 @@ private:
 
 // The gallery index renders designs into preview textures. The renderer
 // owns these until it is released, just like the catalogue covers.
+struct DesignInfo {
+	const char *id, *category, *source, *custom;
+	bool starter, local;
+};
+
 class Gallery
 {
 public:

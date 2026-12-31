@@ -120,7 +120,8 @@ cp "$vulkan/runtime/libc.prx" "$app/sce_module/libc.prx"
 IFS=';' read -r -a samples < "$work/samples.txt" || (( ${#samples[@]} ))
 rm -rf "$app/shaders/glsl"
 mkdir -p "$app/shaders/glsl"
-for dir in base "${samples[@]}"; do
+IFS=';' read -r -a shaders < "$work/shaders.txt" || true
+for dir in base "${shaders[@]}"; do
     compgen -G "$root/shaders/glsl/$dir/*.spv" > /dev/null || continue
     mkdir -p "$app/shaders/glsl/$dir"
     cp "$root/shaders/glsl/$dir/"*.spv "$app/shaders/glsl/$dir/"

@@ -1,0 +1,201 @@
+[
+  {
+    "id": "aurora",
+    "name": "Aurora Shelf",
+    "category": "Library",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "paper",
+    "name": "Paper Library",
+    "category": "Library",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "neon",
+    "name": "Neon Arcade",
+    "category": "Games",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "editorial",
+    "name": "Editorial",
+    "category": "Media",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "carousel",
+    "name": "Cover Wheel",
+    "category": "Library",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "radial",
+    "name": "Radial Dial",
+    "category": "Games",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "hud",
+    "name": "Field HUD",
+    "category": "Games",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "dashboard",
+    "name": "Pulse Dashboard",
+    "category": "Utilities",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "player",
+    "name": "Now Playing",
+    "category": "Media",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "keyboard",
+    "name": "First Run",
+    "category": "Setup",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "constellation",
+    "name": "Constellation",
+    "category": "Games",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "terminal",
+    "name": "Phosphor",
+    "category": "Utilities",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "store",
+    "name": "Storefront",
+    "category": "Library",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "trophies",
+    "name": "Trophy Room",
+    "category": "Games",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "files",
+    "name": "File Browser",
+    "category": "Utilities",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "inventory",
+    "name": "Satchel",
+    "category": "Games",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "boot",
+    "name": "Launch Sequence",
+    "category": "Setup",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "settings",
+    "name": "Control Room",
+    "category": "Setup",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "themes",
+    "name": "Theme Lab",
+    "category": "Setup",
+    "origin": "kit",
+    "starter": true,
+    "custom": "30 kit themes"
+  },
+  {
+    "id": "components",
+    "name": "Component Library",
+    "category": "Utilities",
+    "origin": "kit",
+    "starter": false,
+    "custom": "30 kit themes"
+  },
+  {
+    "id": "toolbox",
+    "name": "Toolbox",
+    "category": "Utilities",
+    "origin": "kit",
+    "starter": true,
+    "custom": "Content and controls"
+  },
+  {
+    "id": "mariachii",
+    "name": "Mariachii",
+    "category": "Library",
+    "origin": "template",
+    "starter": true,
+    "custom": "7 palettes",
+    "helpers": [
+      "designs/mariachii/coast.cpp",
+      "designs/mariachii/decor.cpp",
+      "designs/mariachii/icons.cpp",
+      "designs/mariachii/race.cpp",
+      "designs/mariachii/themes.cpp"
+    ]
+  },
+  {
+    "id": "atelier",
+    "name": "Atelier",
+    "category": "Media",
+    "origin": "template",
+    "starter": true,
+    "custom": "Ink sets"
+  },
+  {
+    "id": "orrery",
+    "name": "Orrery",
+    "category": "Media",
+    "origin": "template",
+    "starter": true,
+    "custom": "Worlds and notes"
+  }
+]

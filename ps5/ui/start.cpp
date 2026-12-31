@@ -334,21 +334,5 @@ public:
 int ps5_run_start(int selected, uint32_t frameBudget, const std::string &screenshotPath)
 {
 	StartScreen *start = new StartScreen(selected);
-	start->benchmark.active = frameBudget > 0;
-	start->ps5.frameBudget = frameBudget;
-	start->ps5.screenshotPath = screenshotPath;
-	int chosen = -1;
-	try {
-		start->initVulkan();
-		start->prepare();
-		start->renderLoop();
-		chosen = frameBudget ? -1 : start->chosen;
-	} catch (const std::exception &e) {
-		say("start screen: %s", e.what());
-	}
-	if (start->vulkanDevice) {
-		vkDeviceWaitIdle(start->vulkanDevice->logicalDevice);
-	}
-	delete start;
-	return chosen;
+	return ps5_screen_result(ps5_run_program(start, frameBudget, screenshotPath, &start->chosen));
 }

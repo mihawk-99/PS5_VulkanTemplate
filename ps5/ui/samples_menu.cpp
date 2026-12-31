@@ -226,21 +226,5 @@ int ps5_run_kit_launcher(int selected, const std::string &message, uint32_t fram
 	const std::string &screenshotPath, const char *leave)
 {
 	SamplesMenu *menu = new SamplesMenu(selected, message, leave);
-	menu->benchmark.active = frameBudget > 0;
-	menu->ps5.frameBudget = frameBudget;
-	menu->ps5.screenshotPath = screenshotPath;
-	int chosen = -1;
-	try {
-		menu->initVulkan();
-		menu->prepare();
-		menu->renderLoop();
-		chosen = frameBudget ? -1 : menu->chosen;
-	} catch (const std::exception &e) {
-		say("samples menu: %s", e.what());
-	}
-	if (menu->vulkanDevice) {
-		vkDeviceWaitIdle(menu->vulkanDevice->logicalDevice);
-	}
-	delete menu;
-	return chosen;
+	return ps5_screen_result(ps5_run_program(menu, frameBudget, screenshotPath, &menu->chosen));
 }
