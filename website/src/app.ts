@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import data from './data.json'
+import { isPlaying, openPlayer, stopPlaying } from './player'
 import { motion, gamepad } from './input'
 
 const { themes, layouts, samples, repo } = data
@@ -64,7 +65,7 @@ const keyOf = (f: Frame) => ('category' in f ? 'layouts/' : 'samples/') + f.id
 function frameCard(f: Frame) {
   const category = 'category' in f ? f.category : f.features
   return `<article class="card">
-      <a href="#${keyOf(f)}"><div class="shot"><img loading="lazy" src="${base + f.image}" alt="${esc(f.name)} · ${f.origin}"/><span>${icon('expand')}</span></div>
+      <a href="#${keyOf(f)}"><div class="shot"><img loading="lazy" src="${base + f.image}" alt="${esc(f.name)} · ${f.origin}"/><span>${icon('category' in f ? 'play' : 'expand')}</span></div>
       <div class="caption"><strong>${esc(f.name)}</strong><small>${esc(category)}</small></div></a>
       ${favourite(keyOf(f))}</article>`
 }
@@ -149,11 +150,27 @@ function show(body: string, mode: string) {
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
 }
-function frame(f: Frame) {
+function frame(f: Frame, capture = false) {
+  if ('category' in f && !capture) {
+    selected = f
+    void openPlayer(
+      f,
+      (layout) => {
+        selected = layout
+        history.replaceState(null, '', '#' + keyOf(layout))
+      },
+      close,
+      () => {
+        if (selected) frame(selected, true)
+      },
+    )
+    return
+  }
   selected = f
   const layout = 'category' in f
   const stats = layout ? undefined : f.stats
   const category = layout ? f.category : 'Vulkan'
+  if (!visible.includes(f)) visible = layouts
   const index = visible.indexOf(f)
   show(
     `<div class="viewer">
@@ -182,6 +199,7 @@ function frame(f: Frame) {
               ? `<a class="button" href="${f.shaders}">Shaders ${icon('arrow')}</a>`
               : ''
         }
+        ${layout ? '<button class="button" data-action="live">Play layout</button>' : ''}
         <a class="button" href="${f.source}">Source code ${icon('arrow')}</a>
         ${f.image === f.reference ? '' : `<button class="button" data-action="reference">View Linux frame</button>`}
         <button class="button" data-action="command">${icon('copy')}Copy preview command</button>
@@ -202,7 +220,7 @@ function step(n: number) {
   const f = visible[(visible.indexOf(selected) + n + visible.length) % visible.length]
   history.replaceState(null, '', '#' + keyOf(f))
   const expanded = modal.classList.contains('expanded')
-  frame(f)
+  frame(f, true)
   if (expanded) modal.classList.add('expanded')
 }
 
@@ -239,7 +257,7 @@ function themePanel(t: Theme, secondary: boolean) {
 }
 function comparePanel() {
   return `<div class="row title"><div><h1>Theme explorer</h1><p>Browser preview using the title’s palette. Select a swatch to copy its value.</p></div>
-      <div class="actions">${square('share', 'link', 'Copy link')}<button class="button light" data-action="compare">${comparison ? 'End comparison' : 'Compare themes'}</button></div></div>
+      <div class="actions">${square('share', 'link', 'Copy link')}<button class="button" data-action="home-preview">Preview Home</button><button class="button light" data-action="compare">${comparison ? 'End comparison' : 'Compare themes'}</button></div></div>
       <div class="compare ${comparison ? 'dual' : ''}">${themePanel(current, false)}${comparison ? themePanel(comparison, true) : ''}</div>`
 }
 function bindThemes() {
@@ -255,7 +273,7 @@ function choose(t: Theme, other?: Theme) {
 function demo() {
   show(
     `<div class="row"><div><span class="tag">Browser preview</span><h2 id="heading">Home</h2></div>${picker(current, 'demo-theme')}</div>
-        <div id="live">${home(current)}</div><p>Choose a theme and open a section. The PS5 captures keep their original colours.</p>`,
+        <div id="live">${home(current)}</div><p>Choose a theme and open a section. The designs keep their own colours.</p>`,
     'demo',
   )
   $<HTMLSelectElement>('#demo-theme').onchange = (e) => {
@@ -412,12 +430,14 @@ function project(id = '') {
 }
 
 function close() {
+  stopPlaying()
   if (selected) history.replaceState(null, '', '#' + page)
   selected = undefined
   document.body.append($('#toast'))
   modal.close()
 }
 function route() {
+  stopPlaying()
   const [section, id, other] = location.hash.slice(1).split('/')
   const next = ['themes', 'components', 'saved', 'samples'].includes(section) ? section : 'layouts'
   if (modal.open) {
@@ -455,7 +475,9 @@ function route() {
   if (found) frame(found)
 }
 
-$('#demo').onclick = demo
+$('#demo').onclick = () => {
+  location.hash = keyOf(layouts[0])
+}
 $('#new').onclick = () => project()
 modal.oncancel = (e) => {
   e.preventDefault()
@@ -512,8 +534,15 @@ document.addEventListener('click', (e) => {
   if (d.hex) copy(d.hex)
   if (d.answer) notice.close(d.answer)
   switch (d.action) {
+    case 'home-preview':
+      demo()
+      break
     case 'compare':
       choose(current, comparison ? undefined : current === themes[0] ? themes[1] : themes[0])
+      break
+    case 'live':
+      modal.close()
+      if (selected) frame(selected)
       break
     case 'reference': {
       if (!selected) return
@@ -563,7 +592,7 @@ document.addEventListener('click', (e) => {
 })
 window.addEventListener('hashchange', route)
 window.addEventListener('keydown', (e) => {
-  if (selected && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+  if (!isPlaying() && selected && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault()
     step(e.key === 'ArrowLeft' ? -1 : 1)
   }

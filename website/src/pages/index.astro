@@ -48,7 +48,7 @@ const icons={
  <div class="wrap">
   <div class="eyebrow">PlayStation 5 homebrew</div>
   <h1>Vulkan <em>Template</em></h1>
-  <p>Explore {layouts.length} interface layouts, {themes.length} themes and {samples.length} Vulkan samples. <br/>Find a starting point for your PS5 project.</p>
+  <p>Explore {layouts.length} interface layouts, {themes.length} themes and {samples.length} Vulkan samples. <br/>Play each layout with a controller, keyboard or touch.</p>
   <div class="actions">
    <button id="demo" class="button hot"><svg fill="currentColor"><use href="#i-play"/></svg>Try live demo</button>
    <a class="button glass" href={repo+'#readme'}><svg><use href="#i-book"/></svg>Documentation</a>
@@ -65,8 +65,39 @@ const icons={
  <a href={repo+'/blob/main/ps5/ASSETS.md'}>Assets</a>
  <a href={base+'catalogue/GPL-3.0.txt'}>GPL-3.0+</a>
  <a href={base+'catalogue/Inter-LICENSE.txt'}>Inter</a>
+ <a href={base+'runtime/THIRD_PARTY_NOTICES.md'}>Kit notices</a>
  <small>Independent homebrew project · UI kit by <a href="https://github.com/blackbearreloaded/ps5-homebrew-ui">BlackBearReloaded</a></small>
 </footer>
+<dialog id="player" aria-labelledby="playing">
+ <div class="player-top">
+  <div class="live-name"><span>Live</span><strong id="playing"></strong></div>
+  <button id="sound" aria-pressed="true">Sound on</button>
+  <button id="captures">Captures</button>
+  <button id="wide" title="Toggle full screen" aria-label="Toggle full screen"><svg><use href="#i-expand"/></svg></button>
+  <button id="exit-player" title="Exit layout (Esc)" aria-label="Exit layout"><svg><use href="#i-close"/></svg></button>
+ </div>
+ <div class="screen">
+  <canvas tabindex="0" id="layout-canvas" width="960" height="540" aria-label="Interactive layout. Use arrow keys, Enter to confirm and Backspace to go back."></canvas>
+  <div id="hold" hidden>Hold Options to leave</div>
+  <div id="load" role="status">Loading live layout…</div>
+ </div>
+ <div class="game-controls">
+  <div class="pad-grid directions">
+   {['↑','←','→','↓'].map((label,i)=><button data-pad={[12,14,15,13][i]} aria-label={['Up','Left','Right','Down'][i]}>{label}</button>)}
+  </div>
+  <div class="centre">
+   <p id="instructions"></p>
+   <div class="pad-keys">
+    {['L1','L2','L3','Touchpad','Options','R3','R2','R1'].map((label,i)=>
+     <button data-pad={[4,6,10,8,9,11,7,5][i]} aria-label={label}><span>{label}</span><kbd>{['Q','Z','1','I','O','2','C','E'][i]}</kbd></button>)}
+   </div>
+   <small>Drag either half of the screen for its stick · L1 / R1 switch layouts · Hold Options to exit</small>
+  </div>
+  <div class="pad-grid faces">
+   {['△','□','○','×'].map((label,i)=><button data-pad={[3,2,1,0][i]} aria-label={['Triangle','Square','Circle','Cross'][i]}>{label}<kbd>{['T','F','Backspace','Enter'][i]}</kbd></button>)}
+  </div>
+ </div>
+</dialog>
 <dialog id="modal" aria-labelledby="heading"></dialog>
 <dialog id="notice" aria-labelledby="message"><h2 id="message">Save changes?</h2><p>Use these colours and settings when you come back to the playground in this tab.</p><div class="actions"><button class="button" data-answer="cancel">Cancel</button><button class="button hot" data-answer="apply">Apply</button></div></dialog>
 <div id="toast" role="status"></div>

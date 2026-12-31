@@ -72,7 +72,7 @@ def build():
     for d in catalogue.designs():
         base = (f'https://github.com/mihawk-99/PS5_VKHomebrewUI/blob/{pin}'
                 if d['origin'] == 'kit' else repo + '/blob/main')
-        layouts.append({**d, **frame(d['id'], True), 'source': f'{base}/{catalogue.source(d)}'})
+        layouts.append({'slot': len(layouts), **d, **frame(d['id'], True), 'source': f'{base}/{catalogue.source(d)}'})
     results = {key: dict(fps=fps, error=error) for key, fps, error in re.findall(
         r'^\| `(\w+)` \| .*? \| ([\d.]+) fps \| ([\d.]+) \|$', (root/'ps5/README.md').read_text(), re.M)}
     samples = []

@@ -30,6 +30,18 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: website/package-lock.json
+      - name: Get the Emscripten SDK tools
+        uses: actions/checkout@v6
+        with:
+          repository: emscripten-core/emsdk
+          ref: edd18ad591c79d6dd4ab74a718caca49d21d8fa2
+          path: .deps/emsdk
+          persist-credentials: false
+      - name: Prepare WebAssembly compiler
+        run: |
+          cd ../.deps/emsdk
+          ./emsdk install 4.0.23
+          ./emsdk activate 4.0.23
       - run: npm ci
       - run: npm run build
       - run: npm test

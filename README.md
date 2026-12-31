@@ -247,7 +247,7 @@ On Linux, `./ps5v test --host full` passed all 46 cases. I also checked
 
 | Guide | What you’ll find |
 | --- | --- |
-| [Interactive showcase](website/README.md) | Compare themes, browse PS5 captures and configure a project in the browser |
+| [Interactive showcase](website/README.md) | Play the 24 C++ layouts in your browser, compare themes and configure a project |
 | [Visual catalogue](CATALOGUE.md) | PC renders, source, controls and Vulkan features |
 | [PS5 port](ps5/README.md) | Build tools, runtime, adding samples and console measurements |
 | [UI module](ps5/ui/README.md) | Components, patterns, data and design registration |

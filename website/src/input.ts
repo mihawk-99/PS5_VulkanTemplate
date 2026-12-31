@@ -88,7 +88,7 @@ export function gamepad(back: () => void, slide: (n: number) => boolean) {
     polling = Boolean(pad)
     if (!pad) return
     const key = pad.buttons.findIndex((b) => b.pressed)
-    if (key >= 0 && previous !== key) {
+    if (key >= 0 && previous !== key && !document.querySelector('#player[open]')) {
       const scope = document.querySelector('dialog[open]') ?? document.body
       const items = Array.from(scope.querySelectorAll<HTMLElement>('a,button,input,select')).filter(
         (b) => b.offsetWidth > 0 && !b.matches(':disabled'),

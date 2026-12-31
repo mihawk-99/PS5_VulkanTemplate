@@ -17,6 +17,8 @@ const mime = {
   css: 'text/css',
   html: 'text/html',
   js: 'text/javascript',
+  mjs: 'text/javascript',
+  wasm: 'application/wasm',
   svg: 'image/svg+xml',
   woff2: 'font/woff2',
 }
@@ -26,6 +28,7 @@ try {
     const page = await browser.newPage({
       viewport: { width, height: width === 1440 ? 950 : 844 },
       reducedMotion: 'reduce',
+      hasTouch: width === 390,
     })
     page.setDefaultTimeout(8000)
     page.on('pageerror', (error) => failures.push(error.message))
@@ -75,6 +78,48 @@ try {
     assert.equal(await get('.card').count(), 1)
     await click('[data-save="layouts/mariachii"]')
     await click('.card a')
+    await page.waitForSelector('#player[open] #load[hidden]', { state: 'attached', timeout: 30000 })
+    await check('live')
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(240)
+    assert.equal(await get('#playing').textContent(), 'Mariachii')
+    if (width === 390) {
+      await page.setViewportSize({ width: 844, height: 390 })
+      await get('[data-pad="2"]').tap()
+      const overlap = await page.evaluate(() => {
+        const canvas = document.querySelector('#layout-canvas').getBoundingClientRect()
+        return [...document.querySelectorAll('[data-pad]')].some((b) => {
+          const r = b.getBoundingClientRect()
+          return r.right > canvas.left && r.left < canvas.right
+        })
+      })
+      assert(!overlap, 'Landscape buttons overlap the live layout')
+      await check('landscape')
+    } else await click('[data-pad="2"]')
+    await page.waitForTimeout(300)
+    if (shots && width === 1440) await page.screenshot({ path: shots + '/details-open.png' })
+    await page.keyboard.press('Backspace')
+    await page.waitForTimeout(180)
+    assert(await get('#player').isVisible())
+    await page.keyboard.press('e')
+    await page.waitForURL('**/#layouts/atelier')
+    await page.keyboard.press('q')
+    await page.waitForURL('**/#layouts/mariachii')
+    if (width === 1440) {
+      await page.evaluate(() => {
+        const buttons = Array.from({ length: 18 }, () => ({ pressed: false, value: 0 }))
+        const pad = { mapping: 'standard', buttons, axes: [0, 0, 0, 0] }
+        Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true })
+        window.dispatchEvent(new Event('gamepadconnected'))
+        buttons[5].pressed = true
+      })
+      await page.waitForURL('**/#layouts/atelier')
+      await page.evaluate(() => delete navigator.getGamepads)
+      await page.keyboard.press('q')
+      await page.waitForURL('**/#layouts/mariachii')
+    }
+    if (width === 390) await page.setViewportSize({ width, height: 844 })
+    await click('#captures')
     await get('dialog.detail').waitFor()
     await check('detail')
     await click('[data-action="reference"]')
@@ -96,8 +141,15 @@ try {
     await check('project')
     await page.keyboard.press('Escape')
     await click('#demo')
+    await get('#player[open] #load[hidden]').waitFor({ state: 'attached' })
+    await page.keyboard.down('o')
+    await get('#player').waitFor({ state: 'hidden' })
+    await page.keyboard.up('o')
+    await go('themes')
+    await click('[data-action="home-preview"]')
     await get('#demo-theme').selectOption('grove')
-    await click('[data-go="Themes"]')
+    await click('#live [data-go="Themes"]')
+    await page.waitForURL('**/#themes/grove')
     await get('#theme').waitFor()
     await click('[data-action="compare"]')
     await get('#other').selectOption('orchid')
