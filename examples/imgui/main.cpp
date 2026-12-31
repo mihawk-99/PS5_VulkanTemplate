@@ -35,6 +35,9 @@ private:
 	vks::VulkanDevice *device;
 	VulkanExampleBase *example;
 	ImGuiStyle vulkanStyle;
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+	ImGuiStyle titleStyle;
+#endif
 public:
 	int selectedStyle = 0;
 	// UI params are set via push constants
@@ -60,17 +63,31 @@ public:
 	ImGUI(VulkanExampleBase *example) : example(example)
 	{
 		device = example->vulkanDevice;
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+		// PS5: use the base overlay's themed context. This example uploads
+		// the atlas itself, so bake at display resolution here too.
+		std::string path;
+		float size;
+		if (ps5OverlayFont(path, size)) {
+			ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(), size * example->ui.scale);
+		}
+		ImGui::GetIO().FontGlobalScale = 1.0f;
+		ImGui::GetStyle().ScaleAllSizes(example->ui.scale);
+#else
 		ImGui::CreateContext();
 		// Set ImGui font and style scale factors to handle retina and other HiDPI displays
 		ImGuiIO& io = ImGui::GetIO();
 		io.FontGlobalScale = example->ui.scale;
 		ImGuiStyle& style = ImGui::GetStyle();
 		style.ScaleAllSizes(example->ui.scale);
+#endif
 	};
 
 	~ImGUI()
 	{
+#if !defined(VK_EXAMPLE_PS5) || !defined(PS5_UI)
 		ImGui::DestroyContext();
+#endif
 		// Release all Vulkan resources required for rendering imGui
 		for (auto& buffer : buffers) {
 			buffer.vertexBuffer.destroy();
@@ -96,7 +113,12 @@ public:
 		vulkanStyle.Colors[ImGuiCol_MenuBarBg] = ImVec4(1.0f, 0.0f, 0.0f, 0.4f);
 		vulkanStyle.Colors[ImGuiCol_Header] = ImVec4(1.0f, 0.0f, 0.0f, 0.4f);
 		vulkanStyle.Colors[ImGuiCol_CheckMark] = ImVec4(0.0f, 1.0f, 0.0f, 1.0f);
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+		titleStyle = ImGui::GetStyle();
+		selectedStyle = 4;
+#else
 		setStyle(0);
+#endif
 		
 		// Dimensions
 		ImGuiIO& io = ImGui::GetIO();
@@ -135,6 +157,11 @@ public:
 		case 3:
 			ImGui::StyleColorsLight();
 			break;
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+		case 4:
+			ImGui::GetStyle() = titleStyle;
+			break;
+#endif
 		}
 	}
 
@@ -352,8 +379,14 @@ public:
 		// Init imGui windows and elements
 
 		// Debug window
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+		ImGui::SetNextWindowPos(ImVec2(24 * uiScale, 24 * uiScale), ImGuiSetCond_FirstUseEver);
+		ImGui::SetNextWindowSize(ImVec2(342 * uiScale, 185 * uiScale), ImGuiSetCond_FirstUseEver);
+		ImGui::Begin("Performance");
+#else
 		ImGui::SetWindowPos(ImVec2(20 * uiScale, 20 * uiScale), ImGuiSetCond_FirstUseEver);
 		ImGui::SetWindowSize(ImVec2(300 * uiScale, 175 * uiScale), ImGuiSetCond_Always);
+#endif
 		ImGui::TextUnformatted(sampleName.c_str());
 		ImGui::TextUnformatted(deviceName.c_str());
 		// Render a fps plot
@@ -367,23 +400,42 @@ public:
 				fpsMax = lastFps;
 			}
 		}
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+		ImGui::PlotLines("FPS", fpsPlot.data(), 50, 0, "", 0, std::max(60.0f, fpsMax), ImVec2(0, 55 * uiScale));
+		ImGui::End();
+		ImGui::SetNextWindowPos(ImVec2(24 * uiScale, 228 * uiScale), ImGuiSetCond_FirstUseEver);
+		ImGui::SetNextWindowSize(ImVec2(342 * uiScale, 310 * uiScale), ImGuiSetCond_FirstUseEver);
+#else
 		ImGui::PlotLines("Frame Times", &fpsPlot[0], 50, 0, "", fpsMin, fpsMax, ImVec2(0, 80));
 		
 		// Example settings window
 		ImGui::SetNextWindowPos(ImVec2(20 * uiScale, 360 * uiScale), ImGuiSetCond_FirstUseEver);
 		ImGui::SetNextWindowSize(ImVec2(300 * uiScale, 200 * uiScale), ImGuiSetCond_FirstUseEver);
+#endif
 		ImGui::Begin("Example settings");
 		ImGui::Checkbox("Render models", &displayModels);
 		ImGui::Checkbox("Display logos", &displayLogos);
 		ImGui::Checkbox("Display background", &displayBackground);
 		ImGui::Checkbox("Animate light", &animateLight);
 		ImGui::SliderFloat("Light speed", &lightSpeed, 0.1f, 1.0f);
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+		if (ImGui::Combo("UI style", &selectedStyle, "Vulkan\0Classic\0Dark\0Light\0Title theme\0")) {
+#else
 		if (ImGui::Combo("UI style", &selectedStyle, "Vulkan\0Classic\0Dark\0Light\0")) {
+#endif
 			setStyle(selectedStyle);
 		}
 
 		ImGui::End();
 
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+		// The demo sets a desktop position internally on first use. Once it
+		// exists, give it a column of its own and leave it movable.
+		if (ImGui::GetFrameCount() == 2) {
+			ImGui::SetWindowPos("ImGui Demo", ImVec2(example->width - 452 * uiScale, 24 * uiScale));
+			ImGui::SetWindowSize("ImGui Demo", ImVec2(428 * uiScale, 514 * uiScale));
+		}
+#endif
 		ImGui::ShowDemoWindow();
 
 		// This does not render the UI to the screen, but gathers the draw data for the UI frame that we'll use to render it

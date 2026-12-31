@@ -1,17 +1,24 @@
 # The PS5 port
 
 Sascha Willems' Vulkan examples as one PS5 homebrew title, **Vulkan Template**
-(`PPSA99130`), on RADV linked into the title. Launched from the home screen it opens on
-a start screen drawn with the UI module: **Samples**, the menu of Vulkan samples;
-**Designs**, the UI kit's gallery of twenty-one designs; and **Themes**, which picks the
-title's look from the kit's thirty themes (the start screen, the Samples menu and the
-samples' settings windows wear it). A title built without `ps5/ui/` opens on a plain
+(`PPSA99130`), on RADV linked into the title. Home opens on three cards.
+**Samples** takes me to the Vulkan samples and **Designs** to the
+gallery of 24 designs. In **Themes** I choose a [palette](ui/README.md)
+for Home, the Samples menu and the samples' settings windows.
+A title built without `ps5/ui/` opens on a plain
 menu. A test run draws a set number of frames of each sample, saves the last frame and
 checks klog. The title is a reference for writing Vulkan on the
 console, a driver test suite run beside the CTS after RADV changes, a showcase, and
 the foundation every new homebrew is made on (`tools/new-title.py`, below).
 
 ## The samples
+
+**UI update, 2026-12-31.** I built the PS5 package. On my PC all 46 checks in
+`ps5/tools/host-reference.sh start launcher themes all uikit` finished 300 frames
+each. Every picture was within 4.35 levels in 255 of its host reference.
+I also saved and reloaded each of the 36 title themes on the PC. I could
+not reach my console for this build. The console measurements below belong to
+the earlier menus and overlays.
 
 A sample goes in the menu only once it has been proven on the console: it starts,
 draws what the host reference draws, holds its frame rate, and ends cleanly. Until
@@ -24,7 +31,7 @@ the 119.88 Hz display. Each held 119.9 fps after
 its first 150 frames, its last frame differed from the host reference's by at most 4.5
 levels in 255 (the "from the host" column, a mean over the picture at 480x270), klog
 held no crash record, GPU fault or driver error, and the title exited on its own. The
-title's own screens pass the same run: the start screen (`start`, 1.6 from the host),
+title's own screens passed the same run: the start screen (`start`, 1.6 from the host),
 the Samples menu (`launcher`, 1.3) and Themes (`themes`, 0.9). The settings windows'
 new look moved every sample's picture, so their references were saved again
 (`host-reference.sh --save`) before these runs.
@@ -58,6 +65,11 @@ PS5_VKHomebrewUI. The module is GPL-3.0-or-later and built only when `ps5/ui/` i
 there; a title made without `--ui` has none of it. `uioverlay` is in the Samples menu,
 the gallery is the start screen's Designs, and test runs reach all three.
 
+`uikit` now opens the thumbnail browser. I can exercise the three designs
+I added to the template directly with
+`ps5/tools/host-reference.sh uikit.mariachii uikit.atelier uikit.orrery`.
+The measurements below cover the original gallery.
+
 They were proven on 2026-10-03 with RADV 12d0391, SDK fork 611893f and
 PS5_VKHomebrewUI 2188642, in the same launches as a full run of the sixteen samples
 above and the title's own screens (`start`, `launcher`, `themes`: 43 programs a
@@ -78,10 +90,11 @@ design), and holding OPTIONS for a second goes back to the menu.
 
 ## Controls
 
-On the start screen the D-pad chooses Samples, Designs, Themes or Quit and CROSS opens
-it. CIRCLE in the Samples menu or in Themes returns to it; in a design, OPTIONS held for
-a second does (a plate with a filling ring shows the hold), since a press of OPTIONS
-belongs to the design. In Themes, CROSS makes the focused theme the title's.
+On Home I switch between Samples, Designs and Themes with left and right or L1
+and R1. Down selects Quit and up returns to the previous card. CROSS opens my
+selection. CIRCLE in Samples or Themes takes me home. In Designs I hold OPTIONS
+for a second to return. In Themes the D-pad previews a palette, L1 and R1 turn
+pages and CROSS applies the selection.
 In the menu, the D-pad chooses and CROSS starts. In a sample:
 
 | Pad | Does |
@@ -226,8 +239,8 @@ made here, where every sample tests it, and committed first. Proven on 2026-10-0
 a title made this way built from nothing in 31 s and passed its test run on the
 console (119.9 fps, 0.6 from its host reference, a clean exit).
 
-With `--ui <design>` (`--ui list` names the twenty), the program is the UI starter
-instead, and its screen is the title's own copy of the kit's design in
+With `--ui <design>` (`--ui list` names all 23), the program is the UI starter
+and its screen is the title's own copy of the design in
 `examples/<id>/kit/screen.cpp`; the title carries the GPL-3.0 UI module and the
 kit's assets. On 2026-10-03 a `--ui settings` title and a plain one, made from the
 working tree, built and passed their host references; the UI starter they grow

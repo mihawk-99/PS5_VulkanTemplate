@@ -10,11 +10,15 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "kit.hpp"
+#include "shell.hpp"
 
 namespace {
 
+using hui::gfx::Align;
 using hui::gfx::Color;
+using hui::gfx::Rect;
+using hui::ui::Button;
+using hui::ui::text;
 
 class SamplesMenu : public ps5ui::KitExample
 {
@@ -28,7 +32,9 @@ public:
 	hui::ui::ListView list;
 	hui::gfx::DrawList scene;
 	hui::ui::Feedback feedback;
+	std::vector<uint32_t> covers;
 	float clock{ 0.0f };
+	float age{ 0.0f };
 
 	SamplesMenu(int selected, const std::string &message, const char *leave)
 		: selected(selected), message(message), leave(leave)
@@ -65,13 +71,46 @@ public:
 		last.title = leave;
 		last.tag = -1;
 		rows.push_back(last);
+		// Bake the art once, before the first frame. The list thumbnails and
+		// the large preview share the same textures, owned by the renderer.
+		for (const int entry : entries) {
+			scene.clear();
+			ps5ui::sample_art(scene, ps5Samples[entry].id);
+			kit.renderer.begin();
+			kit.renderer.draw(scene);
+			const auto image = kit.renderer.render_to_texture(1440, 720, 960, 480);
+			if (!image) {
+				vks::tools::exitFatal("Could not draw a sample cover", -1);
+			}
+			covers.push_back(image);
+		}
 		list.style.theme = theme;
-		list.style.panel = true;
-		list.style.row_height = 84.0f;
-		list.style.title_size = 26.0f;
-		list.style.subtitle_size = 19.0f;
+		list.style.row_height = 87;
+		list.style.gap = 9;
+		list.style.entrance_step = 0.012f;
+		list.style.highlight.kind = hui::ui::HighlightKind::fill;
+		list.style.highlight.radius = 19;
+		list.content = [this](hui::ui::Canvas &canvas, const Rect &r, const hui::ui::ListItem &item, int index, float f) {
+			const Color ink = theme.page_text.a ? theme.page_text : theme.text;
+			const Color color = mix(ink, theme.on_primary, f);
+			const float x = r.x + 18 + 5 * f;
+			if (item.tag >= 0) {
+				canvas.list.image(covers[index], { x, r.cy() - 30, 120, 60 }, hui::gfx::kCanvasUv, Color::rgb(0xffffff), 11);
+			} else {
+				canvas.list.line(x + 42, r.cy(), x + 78, r.cy(), 4, color);
+				canvas.list.line(x + 42, r.cy(), x + 54, r.cy() - 12, 4, color);
+				canvas.list.line(x + 42, r.cy(), x + 54, r.cy() + 12, 4, color);
+			}
+			const auto &font = kit.fonts.semibold;
+			text(scene, font, font.font->fit(item.title, 27, r.w - 240), x + 144, r.cy() + 9, 27, color);
+			if (item.tag >= 0) {
+				char number[16];
+				snprintf(number, sizeof(number), "%02d", index + 1);
+				text(scene, kit.fonts.mono, number, r.x + r.w - 29, r.cy() + 8, 22, color.with_alpha(0.67f), Align::right);
+			}
+		};
 		list.set_items(rows);
-		list.set_bounds({ 120.0f, 230.0f, 1060.0f, 760.0f });
+		list.set_bounds({ 100, 264, 710, 663 });
 		list.set_focus(focus);
 		list.enter();
 		prepared = true;
@@ -86,6 +125,7 @@ public:
 		}
 		clock += dt;
 		const hui::ui::Event event = list.handle(input, feedback);
+		age = event == hui::ui::Event::moved ? 0.0f : age + dt;
 		if (event == hui::ui::Event::activated) {
 			chosen = list.items()[list.focus()].tag;
 		} else if (event == hui::ui::Event::cancelled || input.is_pressed(hui::Action::back)) {
@@ -99,50 +139,61 @@ public:
 	void compose()
 	{
 		scene.clear();
-		hui::ui::Canvas canvas{ scene, kit.fonts, 0, clock };
-		hui::ui::Painter paint(scene, kit.fonts, theme);
-		const bool fromStart = strcmp(leave, "Back") == 0;
-		paint.heading(fromStart ? "Samples" : PS5_TITLE_NAME, 120.0f, 150.0f, 64.0f, paint.page_text());
-		char device[160];
-		snprintf(device, sizeof(device), "%s%s, Vulkan %u.%u.%u, %ux%u", fromStart ? PS5_TITLE_NAME ": " : "",
-			deviceProperties.deviceName, VK_API_VERSION_MAJOR(deviceProperties.apiVersion),
-			VK_API_VERSION_MINOR(deviceProperties.apiVersion), VK_API_VERSION_PATCH(deviceProperties.apiVersion),
-			width, height);
-		paint.body(device, 122.0f, 196.0f, 22.0f, paint.page_text_muted());
+		const auto glass = kit.renderer.glass_texture();
+		hui::ui::Canvas canvas{ scene, kit.fonts, glass, clock };
+		hui::ui::Painter paint(scene, kit.fonts, theme, glass);
+		ps5ui::masthead(canvas, theme, theme);
+		paint.heading("Samples", 98, 210, 70, paint.page_text());
+		char device[200];
+		snprintf(device, sizeof(device), "%s    /    Vulkan %u.%u.%u    /    %u x %u", deviceProperties.deviceName,
+			VK_API_VERSION_MAJOR(deviceProperties.apiVersion), VK_API_VERSION_MINOR(deviceProperties.apiVersion),
+			VK_API_VERSION_PATCH(deviceProperties.apiVersion), width, height);
+		paint.body(kit.fonts.regular.font->fit(device, 23, 1060), 1820, 207, 23, paint.page_text_muted(), Align::right);
 		list.draw(canvas);
 
-		// The focused sample, described beside the list
-		const hui::gfx::Rect info{ 1240.0f, 230.0f, 560.0f, 520.0f };
-		paint.panel(info);
-		const hui::ui::ListItem &item = list.items()[list.focus()];
-		paint.heading(item.title, info.x + 36.0f, info.y + 78.0f, 40.0f, theme.text);
-		if (!item.subtitle.empty()) {
-			float baseline = info.y + 130.0f;
-			for (const std::string &line : kit.fonts.regular.font->wrap(item.subtitle, 24.0f, info.w - 72.0f)) {
-				paint.body(line, info.x + 36.0f, baseline, 24.0f, theme.text_muted);
-				baseline += 34.0f;
-			}
-			hui::ui::Theme panelInk = theme;
-			panelInk.page_text_muted = theme.text_muted; // the hints sit on the panel, not the page
-			ps5ui::draw_hints(scene, kit.fonts, panelInk,
-				{ { hui::ui::Button::cross, "Start" }, { hui::ui::Button::options, "Back here, from the sample" } }, info.x + 36.0f, info.y + info.h - 52.0f, -1, 30.0f);
+		const auto &item = list.items()[list.focus()];
+		const bool sample = item.tag >= 0;
+		const Rect panel{ 880, 264, 940, 663 };
+		paint.panel(panel);
+		const Rect cover{ 900, 284, 900, 420 };
+		scene.push_clip(cover);
+		if (sample) {
+			const float zoom = 1 + 0.04f * (1 - hui::tween::cubic_out(age / 0.36f));
+			scene.push_transform(zoom, cover.cx(), cover.cy(), 0, 0);
+			scene.image(covers[list.focus()], cover, { 0, 0.96667f, 1, -0.93334f }, Color::rgb(0xffffff),
+				std::min(theme.radius_card, 20.0f));
+			scene.pop_transform();
 		} else {
-			paint.body(fromStart ? "Back to the start screen" : "Close the title", info.x + 36.0f, info.y + 130.0f, 24.0f, theme.text_muted);
+			ps5ui::landscape(scene, cover, theme, clock);
 		}
+		scene.pop_clip();
+		const float size = std::min(43.0f, 84600.0f / paint.heading_width(item.title, 100));
+		paint.heading(item.title, 923, 776, size, theme.text);
+		const bool back = strcmp(leave, "Back") == 0;
+		const std::string description = sample ? item.subtitle : back ? "Return to the start screen" : "Close the title";
+		hui::ui::paragraph(scene, kit.fonts.regular, description, 924, 829, 26, 852, 36, theme.text_muted, 3);
+
 		if (!message.empty()) {
-			float baseline = info.y + info.h + 50.0f;
-			for (const std::string &line : kit.fonts.regular.font->wrap(message, 22.0f, info.w)) {
-				paint.body(line, info.x, baseline, 22.0f, theme.danger);
-				baseline += 30.0f;
-			}
+			// Keep the failure visible as I browse without covering the new description.
+			scene.rounded_rect({ 922, 501, 856, 180 }, 16, Color::rgb(0x301323, 0.97f));
+			text(scene, kit.fonts.semibold, "Sample error", 948, 545, 25, Color::rgb(0xffb8bd));
+			hui::ui::paragraph(scene, kit.fonts.regular, message, 948, 584, 22, 802, 31, Color::rgb(0xffffff), 3);
 		}
-		ps5ui::draw_hints(scene, kit.fonts, theme,
-			{ { hui::ui::Button::dpad, "Move" }, { hui::ui::Button::cross, "Start" }, { hui::ui::Button::circle, "Back" } }, 120.0f, 1040.0f);
+		ps5ui::footer(canvas, theme, { { Button::dpad, "Browse" }, { Button::cross, sample ? "Start" : leave },
+			{ Button::circle, leave } });
+		if (sample) {
+			const bool hold = strcmp(ps5Samples[item.tag].id, "uioverlay") == 0;
+			ps5ui::draw_hints(scene, kit.fonts, theme,
+				{ { Button::options, hold ? "Hold to return from the sample" : "Return from the sample" } }, 1820, 1020, 1, 38);
+		}
 
 		hui::gfx::BackdropSpec backdrop = theme.backdrop;
 		backdrop.time = clock;
 		kit.renderer.begin();
 		kit.renderer.backdrop(backdrop);
+		if (theme.style == hui::ui::SurfaceStyle::glass) {
+			kit.renderer.glass();
+		}
 		kit.renderer.draw(scene);
 	}
 

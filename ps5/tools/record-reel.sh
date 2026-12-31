@@ -5,13 +5,12 @@
 #
 # Runs the host reference build (ps5/tools/host-reference.sh builds it) three
 # times, each a test run with a scripted pad (test-run.txt's press lines): the start screen moving across its
-# cards, Designs stepping through the gallery with R1, Themes moving down the
-# list. Every frame (1920x1080 at the test runs' fixed 60 frames a second) is
+# cards, Designs opening the new screens and paging through the index, Themes visiting the
+# three pages. Every frame (1920x1080 at the test runs' fixed 60 frames a second) is
 # piped to ffmpeg; the three parts are kept as near-lossless masters in
 # build/reel/, joined with short cross-fades, and encoded as build/reel/reel.mp4.
-# The pictures are the PC driver's; the console draws the same frames within
-# the distances ps5/README.md records. (The README's clip is the console's own
-# output, through a capture card: skills/ps5-console/references/test-runs.md.)
+# This records the PC driver's output. For the console's own output through
+# a capture card see skills/ps5-console/references/test-runs.md.
 #
 # Copyright (C) 2026 Mihawk
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -29,8 +28,14 @@ mkdir -p "$out"
 script="$out/presses.txt"
 {
     printf 'press start %d %s\n' 45 right 95 right 150 left
-    for i in $(seq 0 11); do printf 'press uikit %d r1\n' $((50 + 60 * i)); done
-    for i in $(seq 0 12); do printf 'press themes %d down\n' $((40 + 22 * i)); done
+    printf 'press uikit %d %s\n' 55 cross 125 r2 181 l2 211 options 244 down 280 cross \
+        330 circle 348 right 366 cross 422 right 465 circle 483 right 498 cross 556 right \
+        610 circle 649 r1 714 r1
+    frame=40
+    for action in right right right down left left left r1 up right r1 down right; do
+        printf 'press themes %d %s\n' "$frame" "$action"
+        frame=$((frame + 22))
+    done
 } > "$script"
 
 # One part: a test run of one program for some frames, every frame recorded

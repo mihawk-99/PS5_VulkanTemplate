@@ -44,7 +44,7 @@ extern bool ps5TestRun;
 
 /* What a test run's test-run.txt adds to a plain run (main.cpp reads it, and
  * the launch deletes it): a scripted pad for the kit's programs ("press
- * <program> <frame> <left|right|up|down|cross|r1|l1>"), the music's beat in
+ * <program> <frame> <action>", Kit::scripted in ps5/ui/kit.cpp), the music's beat in
  * seconds for programs that move with one ("beat 0.592"), a slow camera orbit
  * for the samples in degrees a second ("orbit 12", or "orbit deferred 8" for one
  * program; a first-person camera moves round the scene's origin too), and their

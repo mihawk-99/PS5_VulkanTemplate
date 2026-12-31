@@ -57,7 +57,8 @@ std::unique_ptr<hui::app::Concept> make_screen(hui::app::Context &context);
 // pictures do not depend on what was picked.
 const hui::ui::Theme &active_theme();
 int active_theme_index();
-void set_active_theme(int index);
+// False means the choice could not be saved and applies to this session only.
+bool set_active_theme(int index);
 
 // A row of controller hints (the DualSense glyph, then what it does) in a
 // theme's colours: dark or light caps to suit its page, labels in its muted
@@ -118,6 +119,28 @@ private:
 	float rumble_left_ = 0.0f;
 	std::uint32_t light_bar_ = 0xffffffffu;
 	bool ready_ = false;
+};
+
+// The gallery index renders designs into preview textures. The renderer
+// owns these until it is released, just like the catalogue covers.
+class Gallery
+{
+public:
+	void prepare(Kit &kit, const hui::app::Shell &shell);
+	void open(size_t index);
+	hui::ui::Event update(const hui::InputFrame &input, hui::ui::Feedback &feedback);
+	void draw(Kit &kit, const hui::app::Shell &shell, float dt);
+	size_t selection() const { return entries[focus].index; }
+
+private:
+	struct Entry {
+		size_t index;
+		uint32_t texture;
+	};
+	std::vector<Entry> entries;
+	hui::gfx::DrawList scene;
+	int focus = 0;
+	float age = 0;
 };
 
 // Holding OPTIONS for a second leaves a kit program (a press stays the

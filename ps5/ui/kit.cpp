@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "kit.hpp"
+#include "shell.hpp"
 
 #include "platform.h"
 
@@ -128,6 +128,18 @@ hui::InputFrame Kit::scripted(const char *program, uint32_t frame) const
 			input.nav = hui::Direction::down;
 		} else if (press.action == "cross") {
 			input.pressed |= hui::action_bit(hui::Action::confirm);
+		} else if (press.action == "circle") {
+			input.pressed |= hui::action_bit(hui::Action::back);
+		} else if (press.action == "triangle") {
+			input.pressed |= hui::action_bit(hui::Action::north);
+		} else if (press.action == "square") {
+			input.pressed |= hui::action_bit(hui::Action::west);
+		} else if (press.action == "options") {
+			input.pressed |= hui::action_bit(hui::Action::menu);
+		} else if (press.action == "l2") {
+			input.pressed |= hui::action_bit(hui::Action::jump_prev);
+		} else if (press.action == "r2") {
+			input.pressed |= hui::action_bit(hui::Action::jump_next);
 		} else if (press.action == "r1") {
 			input.pressed |= hui::action_bit(hui::Action::page_next);
 		} else if (press.action == "l1") {
@@ -194,12 +206,11 @@ namespace {
 #endif
 const char *const themeFolder = PS5_APP_ROOT "/hui";
 const char *const themePath = PS5_APP_ROOT "/hui/theme.txt";
-// Flat and charcoal: the look the start screen was drawn for
 const char *const defaultTheme = "tiles";
 
 int themeIndex(const std::string &id)
 {
-	const auto all = hui::ui::themes();
+	const auto all = title_themes();
 	for (size_t i = 0; i < all.size(); i++) {
 		if (id == all[i].id) {
 			return (int)i;
@@ -234,19 +245,19 @@ int active_theme_index()
 const hui::ui::Theme &active_theme()
 {
 	const int index = active_theme_index();
-	return index >= 0 ? hui::ui::themes()[index] : hui::ui::default_theme();
+	return index >= 0 ? title_themes()[index] : hui::ui::default_theme();
 }
 
-void set_active_theme(int index)
+bool set_active_theme(int index)
 {
-	const auto all = hui::ui::themes();
+	const auto all = title_themes();
 	if (index < 0 || index >= (int)all.size()) {
-		return;
+		return false;
+	}
+	if (ps5TestRun) {
+		return true; // the picker alone shows the scripted change
 	}
 	loadedTheme = index;
-	if (ps5TestRun) {
-		return; // a test run leaves the title's choice alone
-	}
 	hui::save::ensure_directory(themeFolder);
 	chmod(themeFolder, 0777);
 	const std::string error = hui::save::write_atomic(themePath, std::string(all[index].id) + "\n");
@@ -254,6 +265,7 @@ void set_active_theme(int index)
 		chmod(themePath, 0666);
 	}
 	say("theme: %s%s%s", all[index].id, error.empty() ? "" : ", not saved: ", error.c_str());
+	return error.empty();
 }
 
 float draw_hints(hui::gfx::DrawList &list, const hui::ui::Fonts &fonts, const hui::ui::Theme &theme,

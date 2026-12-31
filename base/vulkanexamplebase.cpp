@@ -804,6 +804,19 @@ void VulkanExampleBase::updateOverlay()
 #endif
 
 	ImGui::NewFrame();
+#if defined(VK_EXAMPLE_PS5) && defined(PS5_UI)
+	// PS5: let the title's theme set the window corners. Use the sample's
+	// name once, and leave the rate out until there is a measurement.
+	ImGui::SetNextWindowPos(ImVec2(24 * ui.scale, 24 * ui.scale));
+	const float titleWidth = ImGui::CalcTextSize(title.c_str()).x + 2 * ImGui::GetFrameHeight() + 2 * ImGui::GetStyle().WindowPadding.x;
+	ImGui::SetNextWindowSizeConstraints(ImVec2(titleWidth, 0), ImVec2((float)width, (float)height));
+	ImGui::Begin(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
+	ImGui::TextDisabled("%s", deviceProperties.deviceName);
+	ImGui::TextDisabled("%s   /   %u x %u", shaderDir.c_str(), width, height);
+	if (lastFPS > 0) {
+		ImGui::Text("%.2f ms   /   %u fps", 1000.0f / lastFPS, lastFPS);
+	}
+#else
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0);
 	ImGui::SetNextWindowPos(ImVec2(10 * ui.scale, 10 * ui.scale));
 	ImGui::SetNextWindowSize(ImVec2(0, 0), ImGuiSetCond_FirstUseEver);
@@ -812,6 +825,7 @@ void VulkanExampleBase::updateOverlay()
 	ImGui::TextUnformatted(deviceProperties.deviceName);
 	ImGui::Text("Shading language: %s", shaderDir.c_str());
 	ImGui::Text("%.2f ms/frame (%.1d fps)", (1000.0f / lastFPS), lastFPS);
+#endif
 #if defined(VK_USE_PLATFORM_ANDROID_KHR)
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 5.0f * ui.scale));
 #endif
@@ -822,7 +836,9 @@ void VulkanExampleBase::updateOverlay()
 	ImGui::PopStyleVar();
 #endif
 	ImGui::End();
+#if !defined(VK_EXAMPLE_PS5) || !defined(PS5_UI)
 	ImGui::PopStyleVar();
+#endif
 	ImGui::Render();
 
 	ui.update(currentBuffer);

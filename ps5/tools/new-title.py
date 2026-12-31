@@ -3,6 +3,7 @@
 
     ps5/tools/new-title.py DIRECTORY --title-id PPSA12345 --name "My Title" [--refresh 60] [--flexible-memory 448] [--force]
     ps5/tools/new-title.py DIRECTORY --title-id PPSA12345 --name "My Title" --ui DESIGN
+    ps5/tools/new-title.py --ui list
 
 The new title is this repository's foundation with one program: the base class
 (base/, with its PS5 hooks), the libraries it uses (external/), the PS5 layer
@@ -24,12 +25,12 @@ param.json's kernel.flexibleMemorySize: the kernel's default is 448 MiB, and the
 leaves the request out, for a title that wants all of its direct memory
 (skills/ps5-homebrew/references/title-packaging.md).
 
---ui DESIGN starts from the UI module instead of the 3D starter: the program is
-the UI starter (examples/uiscreen/), and its screen is a copy of one of the UI
-kit's designs (aurora, settings, store, hud...: --ui list names them), in the
-program's kit/screen.cpp, to change at will. The UI module, the program and the
-kit's assets are GPL-3.0-or-later (ps5/ui/README.md); without --ui the new
-title has none of them, and its source stays MIT.
+--ui DESIGN starts from the UI starter (examples/uiscreen/) with a copy of
+the design in the program's kit/screen.cpp, to change at will. --ui list
+shows the pinned kit's designs and those in ps5/ui/designs/. Commit a new
+template design before generating a title so it ships with the matching
+foundation. The UI module, the program and the kit's sounds are GPL-3.0-or-later
+(ps5/ui/README.md). Without --ui the new title's source stays MIT.
 
 Copyright (C) 2026 Mihawk
 SPDX-License-Identifier: MIT
@@ -73,6 +74,7 @@ LEFT_OUT = re.compile(r"^(base/Vulkan(Android|OHOS)\.|ps5/(reference(/|$)|README
 UI_ONLY = re.compile(r"^ps5/(ui(/|$)|licenses/GPL-3\.0\.txt$)")
 # The program a title grows from: the 3D starter, or the UI starter
 STARTERS = {False: ["examples/starter", "shaders/glsl/starter"], True: ["examples/uiscreen"]}
+TEMPLATE_DESIGNS = Path("ps5/ui/designs")
 
 
 def param_json(title_id, name, refresh, flexible_mib):
@@ -142,9 +144,9 @@ def icon(path, name):
     img.save(path)
 
 
-def export(target, ui):
-    """The foundation's files at this repository's last commit, and glm (a submodule) at its own."""
-    archive = subprocess.run(["git", "-C", str(ROOT), "archive", "HEAD", *FOUNDATION, *STARTERS[ui]],
+def export(target, ui, revision):
+    """The foundation and starter at the recorded commit, and glm at its own."""
+    archive = subprocess.run(["git", "-C", str(ROOT), "archive", revision, *FOUNDATION, *STARTERS[ui]],
                              capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         members = [m for m in tar.getmembers()
@@ -154,14 +156,18 @@ def export(target, ui):
                          capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(glm)) as tar:
         tar.extractall(target, filter="data")
-    return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
-                          check=True).stdout.strip()
 
 
-def kit_designs(kit):
-    """The kit's designs a title can start from: one file each (the component
-    library is a gallery of pages, not a screen)."""
-    return sorted(p.stem for p in (kit / "src/concepts").glob("*.cpp") if p.stem not in ("registry", "components"))
+def ui_designs(kit):
+    """Map each design to its source path relative to its own repository.
+    The kit's component library is a gallery of pages, not a single screen."""
+    designs = {p.stem: p.relative_to(kit) for p in (kit / "src/concepts").glob("*.cpp")
+               if p.stem not in ("registry", "components")}
+    for path in (ROOT / TEMPLATE_DESIGNS).glob("*.cpp"):
+        if path.stem in designs:
+            sys.exit(f"duplicate UI design {path.stem} in {TEMPLATE_DESIGNS} and the kit")
+        designs[path.stem] = path.relative_to(ROOT)
+    return designs
 
 
 SCREEN_TAIL = """
@@ -176,23 +182,25 @@ std::unique_ptr<hui::app::Concept> make_screen(hui::app::Context &context)
 """
 
 
-def screen_source(kit, design, name, pid):
-    """The kit's design, as the title's own screen: its namespace renamed so it
-    cannot meet the kit's copy, and ps5ui::make_screen to make it."""
-    text = (kit / f"src/concepts/{design}.cpp").read_text()
-    revision = (kit / ".revision").read_text().split()[0]
+def screen_source(root, source, revision, name, pid):
+    """Give the title's copy its own namespace and ps5ui::make_screen factory."""
+    template = source.parent == TEMPLATE_DESIGNS
+    project = "PS5_VulkanTemplate" if template else "PS5_VKHomebrewUI"
+    text = (root / source).read_text()
     lines = text.split("\n")
     spdx = next(i for i, line in enumerate(lines) if "SPDX-License-Identifier" in line)
+    if lines[spdx + 1].strip() == "*/":
+        spdx += 1
     lines[spdx + 1:spdx + 1] = [
         "//",
-        f"// Copied into {name} by PS5_VulkanTemplate's new-title.py from PS5_VKHomebrewUI",
-        f"// {revision[:7]} (src/concepts/{design}.cpp), in a namespace of its own: change it at",
+        f"// Copied into {name} by PS5_VulkanTemplate's new-title.py from {project}",
+        f"// {revision[:7]} ({source}), in a namespace of its own: change it at",
         f"// will. Its program (../{pid}.cpp) draws it through ps5ui::make_screen, below.",
     ]
     text = "\n".join(lines)
     text = text.replace("namespace hui::concepts", "namespace hui::screen")
-    text = text.replace(f'"src/concepts/{design}.cpp"', f'"examples/{pid}/kit/screen.cpp"')
-    return text.rstrip("\n") + "\n" + SCREEN_TAIL.format(design=design)
+    text = text.replace(f'"{source}"', f'"examples/{pid}/kit/screen.cpp"')
+    return text.rstrip("\n") + "\n" + SCREEN_TAIL.format(design=source.stem)
 
 
 def ui_program(text, name, pid, design):
@@ -200,11 +208,13 @@ def ui_program(text, name, pid, design):
     swaps = [
         (" * UI starter - the program a homebrew whose face is one of the kit's designs grows from.",
          f" * {name} - its program, made from the PS5 Vulkan Template's UI starter."),
+        (" * One complete design of PS5_VKHomebrewUI's kit (ps5/ui/kit.hpp) fills the",
+         " * One complete design drawn with PS5_VKHomebrewUI (ps5/ui/kit.hpp) fills the"),
         (" * program). Here the design is the kit's own Aurora Shelf, a console home\n"
          " * screen; ps5/tools/new-title.py --ui <design> makes a title whose program is\n"
          " * this file and whose design is a copy of the one named, in kit/screen.cpp,\n"
          " * to change at will.",
-         f" * program). The design is this title's copy of the kit's \"{design}\", in\n"
+         f" * program). The design is this title's copy of \"{design}\", in\n"
          " * kit/screen.cpp, to change at will."),
         ("// The design on screen\n", "// The design on screen: this title's own, in kit/screen.cpp\n"),
         ("\treturn hui::concepts::make_aurora(context);", "\treturn ps5ui::make_screen(context);"),
@@ -225,23 +235,32 @@ def program_id(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("directory", type=Path)
-    parser.add_argument("--title-id", required=True)
-    parser.add_argument("--name", required=True)
+    parser.add_argument("directory", nargs="?", type=Path)
+    parser.add_argument("--title-id")
+    parser.add_argument("--name")
     parser.add_argument("--refresh", type=int, choices=(60, 120), default=120)
     parser.add_argument("--flexible-memory", type=int, choices=(448, 1024), default=1024, metavar="MIB",
                         help="1024 (the default) asks param.json for 1 GiB; 448 keeps the kernel's default")
     parser.add_argument("--force", action="store_true", help="accept a title id from the taken list")
-    parser.add_argument("--ui", metavar="DESIGN", help="start from the UI kit's design DESIGN ('list' names them)")
+    parser.add_argument("--ui", metavar="DESIGN", help="start from a template or kit design ('list' names them)")
     args = parser.parse_args()
+    if args.ui != "list" and (args.directory is None or args.title_id is None or args.name is None):
+        parser.error("creating a title requires DIRECTORY, --title-id and --name")
     ui = args.ui is not None
+    design_owner = None
     if ui:
         kit = Path(subprocess.run(["bash", str(PS5 / "ui/setup-kit.sh")], capture_output=True, text=True,
                                   check=True).stdout.strip())
-        designs = kit_designs(kit)
+        designs = ui_designs(kit)
+        listing = "The designs: " + ", ".join(sorted(designs))
+        if args.ui == "list":
+            print(listing)
+            return
         if args.ui not in designs:
-            sys.exit(("" if args.ui == "list" else f"--ui: no design named {args.ui}. ")
-                     + "The designs: " + ", ".join(designs))
+            sys.exit(f"--ui: no design named {args.ui}. {listing}")
+        source = designs[args.ui]
+        template = source.parent == TEMPLATE_DESIGNS
+        design_owner = "the template's" if template else "the UI kit's"
 
     if not re.fullmatch(r"PPSA\d{5}", args.title_id):
         sys.exit("--title-id: PPSA and five digits")
@@ -249,6 +268,13 @@ def main():
         sys.exit(f"{args.title_id} is {TAKEN[args.title_id]}'s title id; pick another")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}", args.name):
         sys.exit("--name: 1 to 40 letters, digits, spaces, '.', '_' or '-'")
+    revision = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    # List new designs during development, but never mix one into an older
+    # foundation. Reject it before creating the destination directory.
+    if ui and template and subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{revision}:{source}"],
+                                          capture_output=True).returncode:
+        sys.exit(f"--ui: commit {source} with the foundation before generating a title")
     if subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", *FOUNDATION, *STARTERS[ui]],
                       capture_output=True, text=True).stdout.strip():
         print("note: the foundation has uncommitted changes; the new title gets its last commit")
@@ -256,7 +282,7 @@ def main():
     if target.exists() and any(target.iterdir()):
         sys.exit(f"{target} exists and is not empty")
     target.mkdir(parents=True, exist_ok=True)
-    revision = export(target, ui)
+    export(target, ui, revision)
     pid = program_id(args.name)
 
     if ui:
@@ -266,7 +292,9 @@ def main():
         program = target / f"examples/{pid}/{pid}.cpp"
         program.write_text(ui_program(program.read_text(), args.name, pid, args.ui))
         (target / f"examples/{pid}/kit").mkdir()
-        (target / f"examples/{pid}/kit/screen.cpp").write_text(screen_source(kit, args.ui, args.name, pid))
+        origin = target if template else kit
+        pin = revision if template else (kit / ".revision").read_text().split()[0]
+        (target / f"examples/{pid}/kit/screen.cpp").write_text(screen_source(origin, source, pin, args.name, pid))
     else:
         # The program: the starter, renamed
         (target / "examples/starter").rename(target / f"examples/{pid}")
@@ -315,7 +343,8 @@ def main():
     (target / ".gitignore").write_text("build/\ndist/\nklog/\n.deps/\nimgui.ini\n")
 
     (target / "README.md").write_text((UI_README if ui else README).format(
-        name=args.name, title_id=args.title_id, pid=pid, revision=revision, short=revision[:8], design=args.ui))
+        name=args.name, title_id=args.title_id, pid=pid, revision=revision, short=revision[:8], design=args.ui,
+        design_owner=design_owner))
     subprocess.run(["python3", str(target / "ps5/tools/build-assets.py"), "--notices"], check=True,
                    capture_output=True)
     subprocess.run(["git", "init", "-q", "-b", "main", str(target)], check=True)
@@ -324,7 +353,7 @@ def main():
                     f"{args.name}: a new title on the PS5 Vulkan Template foundation\n\n"
                     f"Made by ps5/tools/new-title.py from PS5_VulkanTemplate {revision[:12]}: the base class,\n"
                     + (f"the PS5 layer and its tools, and the UI starter as the program ({pid}), with\n"
-                       f"the UI kit's \"{args.ui}\" design as its screen." if ui else
+                       f"{design_owner} \"{args.ui}\" design as its screen." if ui else
                        f"the PS5 layer and its tools, and the starter as the program ({pid}).")], check=True)
     print(f"==> {args.name} ({args.title_id}) in {target}")
     if ui:
@@ -392,7 +421,7 @@ A PS5 homebrew title (`{title_id}`) on RADV, made from the
 hooks, the PS5 layer (the launch, the pad, sound, klog, test runs, the build and the
 console tools), BlackBearReloaded's UI kit drawn with Vulkan (through my fork
 PS5_VKHomebrewUI), and one program, `examples/{pid}/{pid}.cpp`, whose screen is its
-own copy of the kit's "{design}" design, `examples/{pid}/kit/screen.cpp`.
+own copy of {design_owner} "{design}" design, `examples/{pid}/kit/screen.cpp`.
 
 ## Building and running
 

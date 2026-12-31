@@ -9,12 +9,12 @@ must, a generator that makes a new title in one command, sixteen Vulkan samples
 to copy from, a UI kit of complete designs and themes, a test suite that checks
 every frame on the console, and agent skills for the whole stack.
 
-<img src="ps5/screenshots/vulkan-template.webp" width="860" alt="Vulkan Template on my console: the start screen, a run of designs and the thirty themes">
+<img src="ps5/reference/start.png" width="425" alt="Home in Tiles, with the volcano at sunset"> <img src="ps5/reference/launcher.png" width="425" alt="The illustrated Samples browser">
 
-<sub>Vulkan Template on my console, through a capture card: the title renders at 3840 x 2160; the clip is 960 x 540 at 60 fps (the card's 1920 x 1080 as an <a href="ps5/screenshots/vulkan-template.mp4">MP4</a>).</sub>
+<sub>I rendered these screens on my PC. My earlier <a href="ps5/screenshots/vulkan-template.mp4">console recording</a> shows the previous menus.</sub>
 
-**16 Vulkan samples** &middot; **21 designs** &middot; **30 themes** &middot; **4 agent skills**
-&middot; **42 of 42 programs pass on the console** &middot; **Vulkan 1.4 on RADV** at 3840 x 2160
+**16 Vulkan samples** &middot; **24 designs** &middot; **36 title themes**
+&middot; **Vulkan 1.4 on RADV** at 3840 x 2160
 
 **Latest release: [v1.000.000](https://github.com/mihawk-99/PS5_VulkanTemplate/releases/tag/v1.000.000)**, the Vulkan Template title (PPSA99130), ready to copy to the console
 
@@ -46,7 +46,7 @@ Everything an agent needs to work on it is written down beside the code.
 | | |
 | --- | --- |
 | **A foundation** | Sascha Willems' Vulkan example base class with PS5 hooks, and a PS5 layer: launch, the pad (every reading of the frame, rumble, light bar), sound, klog, the 3840 x 2160 display at 119.88 Hz, test runs, and the exit through the shell a title must use. |
-| **A title generator** | [`new-title.py`](ps5/tools/new-title.py) makes a new title in one command: the foundation and one program, grown from the 3D starter or, with `--ui <design>`, from one of the kit's designs. |
+| **A title generator** | [`new-title.py`](ps5/tools/new-title.py) makes a new title from the 3D starter or, with `--ui <design>`, from any of 23 interactive designs. |
 | **Sixteen Vulkan samples** | From glTF and PBR to mesh shaders and ray queries, each a class on the same base, so a technique copies into any title as it stands. |
 | **A UI kit** | BlackBearReloaded's [ps5-homebrew-ui](https://github.com/blackbearreloaded/ps5-homebrew-ui), drawn with Vulkan through my fork [PS5_VKHomebrewUI](https://github.com/mihawk-99/PS5_VKHomebrewUI): 21 complete designs, 30 themes, 99 components and 67 sounds. An opt-in GPL-3.0 module: a title made without it stays MIT at source. |
 | **A start screen** | Vulkan Template, the samples title, opens on Samples, Designs and Themes; the theme picked in Themes dresses its menus and the samples' settings windows. |
@@ -101,12 +101,25 @@ per sample are in [`ps5/README.md`](ps5/README.md).
 
 ## The designs
 
-Twenty-one complete screens from the UI kit, each a working program with its own
-layout, palette, motion and sound, drawn by RADV on the console. In Vulkan
-Template choose **Designs** and press **L1** / **R1**;
-`new-title.py --ui <design>` makes a title whose face is one of them. Every
-picture is a frame my console drew, through the capture card, during the kit's own
-tour of the design. Click a picture for the design's clip, techniques and source.
+Choose **Designs** to browse 24 interactive screens. Use the D-pad to pick
+a thumbnail, **L1** / **R1** to turn pages and **CROSS** to open it. Inside
+a design, **L1** / **R1** move directly to the previous or next one.
+Hold **OPTIONS** for a second to go home.
+
+![The first eight designs in the gallery on my PC](ps5/reference/uikit.png)
+
+I added three designs to the template alongside the kit's original 21.
+These pictures are from the PC build. Each links to the screen's source.
+
+| [![Mariachii](ps5/reference/uikit.mariachii.png)](ps5/ui/designs/mariachii.cpp) | [![Atelier](ps5/reference/uikit.atelier.png)](ps5/ui/designs/atelier.cpp) | [![Orrery](ps5/reference/uikit.orrery.png)](ps5/ui/designs/orrery.cpp) |
+| --- | --- | --- |
+| **Mariachii** · Browse a library, mark favorites and try seven palettes. | **Atelier** · Browse screenprints, change the inks and open a print full screen. | **Orrery** · Explore five worlds, read field notes and mark a planet. |
+
+`python3 ps5/tools/new-title.py --ui list` lists the 23 designs I can use
+as the starting point for a title. The Component Library stays in the gallery.
+
+I recorded the kit's original 21 designs below on my console with a capture card.
+Click a picture for the design's clip, techniques and source.
 
 <table>
 <tr>
@@ -156,11 +169,16 @@ tour of the design. Click a picture for the design's clip, techniques and source
 
 ## The themes
 
-The same working screen in thirty design languages: Vulkan Template's **Themes**,
-where the theme you pick dresses the start screen, the Samples menu and the
-samples' settings windows. Ten are styles in their own right; twenty are
-modelled on well-known web frameworks. Every picture is a frame my console drew,
-through the capture card.
+In **Themes** I can preview a palette with the D-pad, turn pages with L1 and R1,
+and press CROSS to use it on Home, in Samples and in the settings windows. The
+check mark stays on my last choice until I apply another. CIRCLE takes me home.
+
+![The theme picker on my PC](ps5/reference/themes.png)
+
+I kept the kit's thirty theme IDs, refreshed Tiles for the title and added
+Daybreak, Grove, Orchid, Dune, Lagoon and Petal. The Designs browser follows
+my title theme. Each design keeps its own look when I open it. I captured the
+thirty examples below on my console with the earlier picker.
 
 <table>
 <tr>
@@ -248,9 +266,9 @@ tools:
 | On the console | Does |
 | --- | --- |
 | **Samples** | The menu of Vulkan samples: the D-pad moves, **CROSS** starts one, **OPTIONS** comes back |
-| **Designs** | The kit's gallery: **L1** / **R1** switch designs, **OPTIONS** held for a second comes back |
-| **Themes** | The title's look: **CROSS** uses the theme in focus |
-| **CIRCLE** | Back to the start screen, from each |
+| **Designs** | **CROSS** opens a preview, **L1** / **R1** turn pages or switch designs, hold **OPTIONS** a second to go home |
+| **Themes** | Preview with the D-pad, change pages with **L1** / **R1** and apply with **CROSS** |
+| **CIRCLE** | Back to Home from Samples or Themes |
 
 ## Make a homebrew
 
@@ -301,7 +319,10 @@ done
 | [ps5/ASSETS.md](ps5/ASSETS.md) | Every asset a title ships, with its author, licence and source |
 | [README.upstream.md](README.upstream.md) | Sascha Willems' README: the examples and their credits |
 
-## Validated on hardware
+## Validation
+
+I built the illustrated menus for PS5 and [tested them on my PC](ps5/README.md#the-samples).
+The hardware results below cover the previous menus.
 
 Validated on my console on 2026-10-04, with the build of release
 [v1.000.000](https://github.com/mihawk-99/PS5_VulkanTemplate/releases/tag/v1.000.000):
@@ -338,7 +359,7 @@ This is a fork of Sascha Willems' [Vulkan examples](https://github.com/SaschaWil
 `upstream` remote. Upstream's files change as little as the port allows, each
 change marked `PS5` or guarded by `VK_EXAMPLE_PS5`; upstream's README is
 [`README.upstream.md`](README.upstream.md). Upstream's code and what I add are MIT
-(`LICENSE.md`). The designs, the themes, the components and the UI sounds are
+(`LICENSE.md`). The kit's designs, themes, components and UI sounds are
 BlackBearReloaded's work ([ps5-homebrew-ui](https://github.com/blackbearreloaded/ps5-homebrew-ui),
 GPL-3.0-or-later); the UI module that carries them is GPL-3.0-or-later too
 ([`ps5/ui/README.md`](ps5/ui/README.md)). The assets keep their own licences

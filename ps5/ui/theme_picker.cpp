@@ -1,31 +1,40 @@
 /*
- * PS5 Vulkan Template - Themes: the title's look, picked from the UI kit's thirty.
- *
- * The start screen's Themes. The themes in a list, the screen drawn in the one
- * the focus is on: its backdrop, its list, and a panel of the kit's widgets in
- * it. CROSS makes it the title's theme (ps5ui::set_active_theme), which styles
- * the start screen, the Samples menu and the samples' settings windows; CIRCLE
- * goes back to the start screen.
+ * PS5 Vulkan Template - browse the title's themes. Preview follows focus,
+ * the check follows CROSS and CIRCLE leaves the last confirmed choice in use.
  *
  * Copyright (C) 2026 Mihawk
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#include "kit.hpp"
+#include "shell.hpp"
+
+#include <cmath>
 
 namespace {
 
+using hui::gfx::Align;
+using hui::gfx::Color;
 using hui::gfx::Rect;
+using hui::ui::Button;
+using hui::ui::Theme;
+using hui::ui::text;
+using hui::audio::Cue;
+
+constexpr int columns = 4, perPage = columns * 3;
 
 class ThemePicker : public ps5ui::KitExample
 {
 public:
 	bool done{ false };
-	hui::ui::ListView list;
+	const std::span<const Theme> themes = ps5ui::title_themes();
+	int current = ps5ui::active_theme_index();
+	int focus = current;
 	hui::gfx::DrawList scene;
 	hui::ui::Feedback feedback;
 	float clock{ 0.0f };
-	float applied{ 0.0f }; // seconds left of the "now in use" note
+	float applied{ 0.0f };
+	bool saved{ true };
+	hui::tween::Spring lift[perPage];
 
 	ThemePicker()
 	{
@@ -35,114 +44,187 @@ public:
 		ps5.ownOverlay = true;
 	}
 
-	const hui::ui::Theme &focused() const
-	{
-		return hui::ui::themes()[list.focus()];
-	}
-
-	void syncRows()
-	{
-		const int active = ps5ui::active_theme_index();
-		for (int i = 0; i < (int)hui::ui::themes().size(); i++) {
-			list.item(i).badge = i == active ? "IN USE" : "";
-		}
-	}
-
 	void prepare() override
 	{
 		VulkanExampleBase::prepare();
 		prepareKit({ .music = false, .covers = false });
-		std::vector<hui::ui::ListItem> rows;
-		for (const hui::ui::Theme &theme : hui::ui::themes()) {
-			hui::ui::ListItem item;
-			item.title = theme.name;
-			item.subtitle = theme.family;
-			rows.push_back(item);
-		}
-		list.style.panel = true;
-		list.style.row_height = 76.0f;
-		list.style.title_size = 26.0f;
-		list.style.subtitle_size = 18.0f;
-		list.set_items(rows);
-		list.set_bounds({ 120.0f, 230.0f, 620.0f, 760.0f });
-		list.set_focus(std::max(0, ps5ui::active_theme_index()));
-		list.style.theme = focused();
-		syncRows();
-		list.enter();
+		lift[focus % perPage].snap(1);
 		prepared = true;
 	}
 
 	void update(float dt)
 	{
 		feedback.clear();
-		hui::InputFrame input = kit.input();
-		if (ps5.frameBudget) {
-			input = kit.scripted("themes", ps5.framesDrawn);
-		}
+		const auto input = ps5.frameBudget ? kit.scripted("themes", ps5.framesDrawn) : kit.input();
 		clock += dt;
 		applied = std::max(0.0f, applied - dt);
-		const hui::ui::Event event = list.handle(input, feedback);
-		if (event == hui::ui::Event::activated) {
-			ps5ui::set_active_theme(list.focus());
-			syncRows();
-			applied = 2.5f;
-			feedback.play(hui::audio::Cue::saved);
-		} else if (event == hui::ui::Event::cancelled || input.is_pressed(hui::Action::back)) {
+		int next = focus;
+		const int count = (int)themes.size();
+		if (input.is_pressed(hui::Action::back)) {
 			done = true;
+			feedback.play(Cue::back);
+		} else if (input.is_pressed(hui::Action::confirm)) {
+			saved = ps5ui::set_active_theme(focus);
+			current = focus;
+			applied = 2.0f;
+			feedback.play(saved ? Cue::saved : Cue::error);
+		} else if (input.is_pressed(hui::Action::page_prev)) {
+			next = focus >= perPage ? focus - perPage : focus;
+		} else if (input.is_pressed(hui::Action::page_next)) {
+			if ((focus / perPage + 1) * perPage < count) {
+				next = std::min(focus + perPage, count - 1);
+			}
+		} else if (input.nav == hui::Direction::left) {
+			next--;
+		} else if (input.nav == hui::Direction::right) {
+			next++;
+		} else if (input.nav == hui::Direction::up) {
+			next -= columns;
+		} else if (input.nav == hui::Direction::down) {
+			next += columns;
 		}
-		// The whole screen wears the theme the focus is on
-		list.style.theme = focused();
-		list.update(dt);
-		kit.play(feedback, focused().sounds);
+		if (next < 0 || next >= count) {
+			if (!input.nav_repeat) {
+				feedback.play(Cue::error, 1, 0, 0.5f);
+			}
+		} else if (next != focus) {
+			const bool page = next / perPage != focus / perPage;
+			feedback.play(page ? Cue::tab : Cue::focus, 1, (next % columns - 1.5f) * 0.21f);
+			focus = next;
+			applied = 0;
+			if (page) {
+				for (auto &spring : lift) {
+					spring.snap(0);
+				}
+			}
+		}
+		for (int i = 0; i < perPage; i++) {
+			lift[i].target = i == focus % perPage ? 1 : 0;
+			lift[i].update(dt, themes[focus].omega);
+		}
+		kit.play(feedback, themes[focus].sounds);
 		kit.tick(dt);
+	}
+
+	void tile(int index, Color ink)
+	{
+		const int slot = index % perPage;
+		const Theme &t = themes[index];
+		const float amount = lift[slot].value;
+		const float x = 108 + 273 * (slot % columns), y = 270 + 232 * (slot / columns);
+		const Rect card{ x, y, 239, 190 };
+		const float radius = t.corner == hui::ui::Corner::round ? std::min(t.radius_card, 19.0f) : 0.0f;
+		scene.push_transform(1 + 0.016f * amount, card.cx(), card.cy(), 0, -3 * amount);
+		scene.shadow({ x, y + 6, card.w, card.h }, radius, 17, Color::rgb(0x060e23, 0.15f));
+		ps5ui::focus_frame(scene, card, radius, themes[focus].page, ink, amount);
+		// The page, a raised surface and the primary action, at miniature scale.
+		// Flatten transparent panels onto their own page, not the one behind the grid.
+		scene.rounded_rect(card, radius, t.page);
+		scene.rounded_rect(card, radius, t.surface);
+		scene.push_clip({ x, y, card.w, 123 });
+		scene.gradient_rect({ x, y, card.w, 157 }, radius, t.page, mix(t.page, t.primary, 0.78f));
+		const float sun = x + 152 + (index * 29 % 47);
+		const Color light = t.dark ? Color::rgb(0xffefbc) : t.accent;
+		scene.circle(sun, y + 49, 25, light);
+		const std::string_view id = t.id;
+		if (id == "dune") {
+			for (int i = 0; i < 16; i++) {
+				const float a = i * 0.392699f;
+				scene.line(sun + 30 * std::cos(a), y + 49 + 30 * std::sin(a),
+					sun + 38 * std::cos(a), y + 49 + 38 * std::sin(a), 3, light);
+			}
+		}
+		if (t.dark) {
+			scene.circle(sun - 10, y + 40, 21, mix(t.page, t.primary, 0.18f));
+			for (int i = 0; i < 12; i++) {
+				scene.circle(x + 18 + i * 41 % 196, y + 13 + (i * 37 + index) % 59, 1.8f, light.with_alpha(0.8f));
+			}
+		}
+		const float peak = x + 60 + (index * 41 % 64);
+		scene.triangle({ peak - 111, y + 33, 222, 99 }, t.primary);
+		scene.triangle({ peak - 34, y + 33, 68, 31 }, t.on_primary);
+		scene.triangle({ x + 68, y + 73, 222, 74 }, mix(t.primary, t.text, 0.38f));
+		scene.triangle({ x - 67, y + 72, 222, 85 }, mix(t.primary, t.text, 0.71f));
+		if (id == "grove") {
+			for (int i = 0; i < 11; i++) {
+				const float h = 18 + (i * 17) % 31;
+				scene.triangle({ x + 22.0f * i, y + 124 - h, 27, h }, t.text);
+			}
+		} else if (id == "petal") {
+			for (int i = 0; i < 24; i++) {
+				scene.rotated_rect({ x + 8 + (i * 53) % 217, y + 9 + (i * 31) % 106, 11, 6 }, 3,
+					1.2f * i, Color::rgb(i % 2 ? 0xffacc5 : 0xff6590, 0.9f));
+			}
+		}
+		scene.pop_clip();
+		scene.bordered_rect(card, radius, ink.with_alpha(0), 1.6f, ink.with_alpha(0.14f));
+		const auto &font = kit.fonts.semibold;
+		const float size = std::min(24.0f, 18400.0f / font.measure(t.name, 100));
+		text(scene, font, t.name, x + 17, y + 165, size, t.text);
+		if (index == current) {
+			scene.circle(x + 210, y + 156, 16, t.text);
+			scene.line(x + 203, y + 156, x + 208, y + 161, 3.2f, t.page);
+			scene.line(x + 208, y + 161, x + 218, y + 151, 3.2f, t.page);
+		}
+		scene.pop_transform();
+	}
+
+	void preview(hui::ui::Painter &paint)
+	{
+		const Theme &t = themes[focus];
+		paint.panel({ 1220, 264, 600, 663 });
+		ps5ui::landscape(scene, { 1244, 288, 552, 248 }, t, clock);
+		const float size = std::min(43.0f, 50400.0f / paint.heading_width(t.name, 100));
+		paint.heading(t.name, 1261, 602, size, t.text);
+		paint.body(kit.fonts.regular.font->fit(t.family, 22, 510), 1263, 641, 22, t.text_muted);
+		scene.line(1264, 668, 1776, 668, 1.5f, t.text.with_alpha(0.14f));
+		paint.label("Shadows", 1262, 724, 25, t.text);
+		paint.toggle({ 1697, 692, 78, 42 }, 1, {});
+		paint.label("Exposure", 1262, 793, 25, t.text);
+		paint.slider({ 1456, 767, 318, 36 }, 0.63f, {});
+		const bool selected = focus == current;
+		const char *label = !selected ? "Apply theme" : !saved ? "Session only" : applied > 0 ? "Applied" : "In use";
+		paint.button({ 1262, 834, 254, 60 }, label, hui::ui::ButtonKind::primary, {});
+		const Color swatches[] = { t.page, t.surface_high, t.primary, t.accent, t.text };
+		for (int i = 0; i < 5; i++) {
+			scene.circle(1583 + i * 44, 864, 18, swatches[i]);
+			scene.ring(1583 + i * 44, 864, 18, 1.6f, t.text.with_alpha(0.28f));
+		}
 	}
 
 	void compose()
 	{
-		const hui::ui::Theme &theme = focused();
-		const uint32_t glass = kit.renderer.glass_texture();
+		const Theme &theme = themes[focus];
+		const auto glass = kit.renderer.glass_texture();
 		scene.clear();
 		hui::ui::Canvas canvas{ scene, kit.fonts, glass, clock };
 		hui::ui::Painter paint(scene, kit.fonts, theme, glass);
-		paint.heading("Themes", 120.0f, 150.0f, 64.0f, paint.page_text());
-		paint.body("The title's look: the start screen, the Samples menu and the samples' settings",
-			122.0f, 196.0f, 22.0f, paint.page_text_muted());
-		char count[32];
-		snprintf(count, sizeof(count), "%02d / %02d", list.focus() + 1, (int)hui::ui::themes().size());
-		paint.label(count, 1800.0f, 150.0f, 24.0f, paint.page_text_muted(), hui::gfx::Align::right);
-		list.draw(canvas);
-
-		// The kit's widgets in the theme, as a sample's settings would wear them
-		const Rect panel{ 820.0f, 230.0f, 980.0f, 640.0f };
-		paint.panel(panel);
-		const float x = panel.x + 48.0f;
-		paint.heading(theme.name, x, panel.y + 84.0f, 48.0f, theme.text);
-		paint.body(theme.summary, x, panel.y + 128.0f, 22.0f, theme.text_muted);
-		const char *tabs[] = { "Scene", "Lights", "Camera" };
-		paint.tabs({ x, panel.y + 170.0f, 520.0f, 56.0f }, tabs, 0.0f, {});
-		paint.label("Shadows", x, panel.y + 290.0f, 24.0f, theme.text);
-		paint.toggle({ panel.x + panel.w - 48.0f - 92.0f, panel.y + 262.0f, 92.0f, 44.0f }, 1.0f, {});
-		paint.label("Exposure", x, panel.y + 370.0f, 24.0f, theme.text);
-		paint.slider({ x + 220.0f, panel.y + 346.0f, panel.w - 96.0f - 220.0f, 44.0f }, 0.62f, {});
-		paint.checkbox({ x, panel.y + 420.0f, 40.0f, 40.0f }, 1.0f, {});
-		paint.body("Bloom", x + 60.0f, panel.y + 450.0f, 24.0f, theme.text);
-		paint.radio({ x + 260.0f, panel.y + 420.0f, 40.0f, 40.0f }, 1.0f, {});
-		paint.body("MSAA 4x", x + 320.0f, panel.y + 450.0f, 24.0f, theme.text);
-		paint.chip({ x + 520.0f, panel.y + 418.0f, 150.0f, 44.0f }, "Ray query", 1.0f, {});
-		paint.button({ x, panel.y + panel.h - 112.0f, 260.0f, 64.0f }, "Apply", hui::ui::ButtonKind::primary, { 1.0f, 0.0f, false });
-		paint.button({ x + 290.0f, panel.y + panel.h - 112.0f, 220.0f, 64.0f }, "Reset", hui::ui::ButtonKind::secondary, {});
-		if (applied > 0.0f) {
-			paint.label("Now the title's theme", panel.x + panel.w - 48.0f, panel.y + panel.h - 70.0f, 24.0f,
-				theme.success, hui::gfx::Align::right);
+		ps5ui::masthead(canvas, theme, themes[current]);
+		paint.heading("Themes", 98, 210, 70, paint.page_text());
+		char count[48];
+		snprintf(count, sizeof(count), "%02d / %02zu", focus + 1, themes.size());
+		text(scene, kit.fonts.mono, count, 1166, 204, 23, paint.page_text_muted(), Align::right);
+		text(scene, kit.fonts.semibold, "LIVE PREVIEW", 1222, 204, 21, paint.page_text_muted(), Align::left, 2);
+		const int first = focus / perPage * perPage;
+		for (int i = first; i < std::min(first + perPage, (int)themes.size()); i++) {
+			tile(i, paint.page_text());
 		}
-		ps5ui::draw_hints(scene, kit.fonts, theme,
-			{ { hui::ui::Button::dpad, "Move" }, { hui::ui::Button::cross, "Use this theme" }, { hui::ui::Button::circle, "Back" } }, 120.0f, 1040.0f);
-
+		preview(paint);
+		ps5ui::footer(canvas, theme, { { Button::dpad, "Preview" }, { Button::l1, "Page", Button::r1 },
+			{ Button::cross, "Apply" }, { Button::circle, "Back" } });
+		const int pages = ((int)themes.size() + perPage - 1) / perPage;
+		for (int i = 0; i < pages; i++) {
+			const bool here = i == focus / perPage;
+			scene.rounded_rect({ 1810 - (pages - i - 1) * 49.0f - (here ? 29 : 6), 1014, here ? 39.0f : 12.0f, 12 },
+				6, paint.page_text().with_alpha(here ? 1.0f : 0.32f));
+		}
 		hui::gfx::BackdropSpec backdrop = theme.backdrop;
 		backdrop.time = clock;
 		kit.renderer.begin();
 		kit.renderer.backdrop(backdrop);
-		kit.renderer.glass(); // glass themes frost their panels with the backdrop
+		if (theme.style == hui::ui::SurfaceStyle::glass) {
+			kit.renderer.glass();
+		}
 		kit.renderer.draw(scene);
 	}
 

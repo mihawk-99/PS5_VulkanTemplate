@@ -32,6 +32,10 @@ file(GLOB_RECURSE ui_kit_sources ${PS5_UI_KIT}/src/*.cpp ${PS5_UI_KIT}/src/*.c)
 list(FILTER ui_kit_sources EXCLUDE REGEX "/src/(main\\.cpp|platform/|runtime/)")
 list(FILTER ui_kit_sources EXCLUDE REGEX "/src/gfx/(gl_[a-z_]+|backdrop|canvas)\\.cpp$")
 set_source_files_properties(${ui_kit_sources} PROPERTIES COMPILE_OPTIONS "-w")
+# Keep the pinned factories and their indices. The title appends its own
+# designs to that span without editing a single file in the kit export.
+set_source_files_properties(${PS5_UI_KIT}/src/concepts/registry.cpp PROPERTIES
+	COMPILE_DEFINITIONS "concept_registry=kit_concept_registry")
 
 # A program's own kit code (examples/<id>/kit/*.cpp: a design copied into the
 # title by new-title.py --ui) is compiled as it stands, outside the namespace
@@ -46,6 +50,18 @@ target_sources(samples PRIVATE
 	${ui_kit_sources}
 	${ui_program_sources}
 	${CMAKE_CURRENT_LIST_DIR}/kit.cpp
+	${CMAKE_CURRENT_LIST_DIR}/gallery.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/coast.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/decor.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/icons.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/race.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/mariachii/themes.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/atelier.cpp
+	${CMAKE_CURRENT_LIST_DIR}/designs/orrery.cpp
+	${CMAKE_CURRENT_LIST_DIR}/shell.cpp
+	${CMAKE_CURRENT_LIST_DIR}/landscape.cpp
+	${CMAKE_CURRENT_LIST_DIR}/sample_art.cpp
 	${CMAKE_CURRENT_LIST_DIR}/start.cpp
 	${CMAKE_CURRENT_LIST_DIR}/samples_menu.cpp
 	${CMAKE_CURRENT_LIST_DIR}/theme_picker.cpp
