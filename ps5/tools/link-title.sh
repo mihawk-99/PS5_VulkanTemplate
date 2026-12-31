@@ -48,6 +48,22 @@ stub() {
 }
 stub libSceAgc vendor/ps5/sdk/stubs/agc_canary_link_stub.c
 stub libSceAgcDriver vendor/ps5/sdk/stubs/agc_driver_canary_link_stub.c
+# Base-PS5 QSSR runtime (PS5_Vulkan/runtime/qssr): stage the shipped PRX under
+# /app0/psml and its linked provider when the title build carries the recipe
+# and PRX (PSML_PRX overrides the default PSSR-QSSR checkout path).
+QSSR_LINK_INPUTS=()
+QSSR_TOOL_ARGS=()
+QSSR_NULL_LIBRARIES=()
+QSSR_STAGED_FSELF=
+psml_prx=${PSML_PRX:-$root/../PSSR-QSSR/libScePsmlMfsr2b.prx}
+if [[ ! -f $psml_prx && -f $vulkan/../PSSR-QSSR/libScePsmlMfsr2b.prx ]]; then
+    psml_prx=$vulkan/../PSSR-QSSR/libScePsmlMfsr2b.prx
+fi
+if [[ -f $vulkan/tools/qssr-link.sh && -f $psml_prx ]]; then
+    # shellcheck source=/dev/null
+    source "$vulkan/tools/qssr-link.sh"
+    qssr_link_prepare "$work/link" "$vulkan" "$sdk" "$tool" "$psml_prx" || exit $?
+fi
 
 # shellcheck source=/dev/null
 source "$vulkan/tools/radv-link.sh"
@@ -71,6 +87,7 @@ fi
     -e _start -o "$work/link/llvm-pie.elf" \
     "$work/link/obj/app_crt.o" "${objects[@]}" \
     "$work/link/stubs/libSceAgc.so" "$work/link/stubs/libSceAgcDriver.so" \
+    "${QSSR_LINK_INPUTS[@]}" \
     "${radv_link_inputs[@]}" \
     --as-needed "$sdk"/target/lib/*.so
 # A title whose localeconv is still the console's reads every glTF fraction as 0
@@ -88,7 +105,8 @@ fi
 null_imports=$(comm -23 \
     <("$sdk/bin/llvm-nm" -D --undefined-only "$work/link/llvm-pie.elf" |
         awk '$1 == "U" { sub(/@.*/, "", $2); print $2 }' | sort -u) \
-    <(for library in "$sdk"/target/lib/*.so "$work/link/stubs/libSceAgc.so" "$work/link/stubs/libSceAgcDriver.so"; do
+    <(for library in "$sdk"/target/lib/*.so "$work/link/stubs/libSceAgc.so" "$work/link/stubs/libSceAgcDriver.so" \
+        "${QSSR_NULL_LIBRARIES[@]}"; do
         case ${library##*/} in libkernel_sys.so | libScePosixForWebKit.so) continue ;; esac
         "$sdk/bin/llvm-nm" -D --defined-only "$library" 2>/dev/null | awk '{ print $NF }'
     done | sort -u))
@@ -99,7 +117,7 @@ if [[ -n $null_imports ]]; then
 fi
 "$tool" link --in "$work/link/llvm-pie.elf" --out "$work/eboot.elf.new" \
     --stub-dir "$sdk/target/lib" --stub "$work/link/stubs/libSceAgc.so" \
-    --stub "$work/link/stubs/libSceAgcDriver.so" --module-sdk 0x02000009 \
+    --stub "$work/link/stubs/libSceAgcDriver.so" "${QSSR_TOOL_ARGS[@]}" --module-sdk 0x02000009 \
     --companion-sdk 0x08050001 --file-name eboot.elf
 
 # The title folder
@@ -114,6 +132,10 @@ for asset in icon0.png pic0.dds pic1.dds snd0.at9; do
 done
 (cd "$vulkan/runtime" && sha256sum --check --strict --quiet libc.prx.sha256)
 cp "$vulkan/runtime/libc.prx" "$app/sce_module/libc.prx"
+if [[ -n $QSSR_STAGED_FSELF ]]; then
+    mkdir -p "$app/psml"
+    cp "$QSSR_STAGED_FSELF" "$app/psml/libScePsmlMfsr2b.prx"
+fi
 # The precompiled SPIR-V of the base class and of each sample linked in
 # (CMake writes the list without a final newline: read then reports end of file).
 # A sample that draws only with the UI kit has none: the kit carries its own.

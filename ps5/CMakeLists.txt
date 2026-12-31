@@ -75,10 +75,15 @@ else()
 	set(app_root /app0)
 	set(surface_platform _DIRECT2DISPLAY)
 endif()
+set(qssr_bridge_source)
+if(EXISTS "${PS5_VULKAN_DIR}/runtime/qssr/qssr_vulkan_bridge.cpp")
+	set(qssr_bridge_source "${PS5_VULKAN_DIR}/runtime/qssr/qssr_vulkan_bridge.cpp")
+endif()
 add_library(samples OBJECT
 	${base_sources}
 	${third_party_sources}
 	${sample_sources}
+	${qssr_bridge_source}
 	src/main.cpp
 	src/launcher.cpp
 	src/samples.cpp
@@ -102,6 +107,9 @@ target_include_directories(samples PRIVATE
 	${ROOT}/base
 	third_party/volk
 	src)
+if(qssr_bridge_source)
+	target_include_directories(samples PRIVATE "${PS5_VULKAN_DIR}/runtime/qssr")
+endif()
 set_target_properties(samples PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON C_STANDARD 11)
 # Every unit sees volk's declarations first: the Vulkan commands are volk's
 # pointers, filled from the RADV linked into the title.
