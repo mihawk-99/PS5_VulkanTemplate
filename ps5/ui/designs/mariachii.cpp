@@ -337,10 +337,8 @@ private:
 		const auto &p = colors();
 		auto &list = c.list;
 		const auto &font = c.fonts.semibold;
-		logo(list, 143, 71, 76, white);
-		text(list, font, "Mariachii", 195, 77, 36, p.ink);
-		symbol(list, Symbol::github, 208, 109, 22, p.ink);
-		text(list, font, "by mihawk-99", 226, 115, 18, p.ink);
+		logo(list, 143, 79, 76, white);
+		text(list, font, "Mariachii", 195, 92, 36, p.ink);
 		shoulder(c, p, "L2", 727, 79);
 		shoulder(c, p, "R2", 1193, 79);
 		constexpr float centers[] = { 817, 948, 1092 };
@@ -369,7 +367,8 @@ private:
 	{
 		const auto &p = colors();
 		c.list.line(104, 977, 1816, 977, 1.5f, p.ink.with_alpha(0.14f));
-		credits(c, p, 104, 1025);
+		shoulder(c, p, "OPTIONS", 150, 1025, 91);
+		text(c.list, c.fonts.regular, "Theme", 210, 1032, 21, p.muted);
 		float right = 1815;
 		const bool browse = focus == Focus::covers && !order.empty();
 		if (tab || !browse) right = hint(c, p, Button::circle, "Back", right, 1025);
@@ -377,9 +376,7 @@ private:
 			right = hint(c, p, Button::triangle, stars[selected()] ? "Unfavorite" : "Favorite", right, 1025);
 			right = hint(c, p, Button::square, "Game details", right, 1025);
 		}
-		right = hint(c, p, Button::cross, browse ? "Preview" : "Select", right, 1025);
-		right -= text(c.list, c.fonts.regular, "Theme", right, 1032, 21, p.muted, Align::right);
-		shoulder(c, p, "OPTIONS", right - 60, 1025, 91);
+		hint(c, p, Button::cross, browse ? "Preview" : "Select", right, 1025);
 	}
 
 	void cards(Canvas &c) const
@@ -570,7 +567,6 @@ private:
 				std::to_string(std::count(stars.begin(), stars.end(), true)) + " favorites";
 			text(list, c.fonts.regular, totals, 960, 637, 25, p.muted, Align::center);
 		}
-		credits(c, p, 492, 793);
 		const auto right = hint(c, p, Button::circle, "Back", 1424, 793);
 		if (panel == Panel::details) hint(c, p, Button::cross, "Preview", right, 793);
 	}

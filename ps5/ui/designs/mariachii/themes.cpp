@@ -199,7 +199,6 @@ void themePanel(Canvas &canvas, int focus, float age)
 	scene.circle(1435, 664, 25, p.secondary);
 	scene.circle(1497, 664, 25, p.accent);
 	paletteName(canvas, p, 1435, 736, 25, Align::center);
-	credits(canvas, p, 336, 882);
 	const float right = hint(canvas, p, Button::circle, "Cancel", 1579, 882);
 	hint(canvas, p, Button::cross, "Select", right, 882);
 	scene.pop_opacity();

@@ -121,14 +121,6 @@ void symbol(DrawList &list, Symbol glyph, float cx, float cy, float size, Color 
 	// Common 24-unit grid. Open outlines leave the underlying gradient visible.
 	list.push_transform(size / 24, 0, 0, cx, cy);
 	switch (glyph) {
-	case Symbol::github:
-		shape(list, color, { -3, 11.5f, -6, 10.4f, -8.5f, 8.5f, -10.4f, 6, -11.6f, 3, -12, 0, -11.6f, -3,
-			-10.4f, -6, -8.5f, -8.5f, -6, -10.4f, -3, -11.6f, 0, -12, 3, -11.6f, 6, -10.4f, 8.5f, -8.5f,
-			10.4f, -6, 11.6f, -3, 12, 0, 11.6f, 3, 10.4f, 6, 8.5f, 8.5f, 6, 10.4f, 3, 11.5f,
-			3, 7, 2, 5, 5, 4, 6.5f, 2, 7, -1, 5.7f, -4, 5.7f, -7, 2.5f, -5.5f, 0, -5.8f, -2.5f, -5.5f,
-			-5.7f, -7, -5.7f, -4, -7, -1, -6.5f, 2, -5, 4, -2, 5, -3, 6.5f, -5, 6.5f, -7, 4.5f,
-			-9, 4, -7.5f, 5.5f, -6, 8, -3, 8 });
-		break;
 	case Symbol::search:
 		list.ring(-2, -2, 9.5f, 2, color);
 		list.line(4, 4, 10, 10, 2, color);
@@ -189,23 +181,6 @@ void symbol(DrawList &list, Symbol glyph, float cx, float cy, float size, Color 
 		break;
 	}
 	list.pop_transform();
-}
-
-void credits(hui::ui::Canvas &canvas, const Palette &theme, float x, float y)
-{
-	auto &list = canvas.list;
-	const Color ink = theme.ink;
-	symbol(list, Symbol::github, x + 16, y, 32, ink);
-	x += 46;
-	x += hui::ui::text(list, canvas.fonts.semibold, "github.com/mihawk-99", x, y + 8, 21, ink);
-	list.line(x + 28, y - 16, x + 28, y + 16, 1.5f, ink.with_alpha(0.22f));
-	list.push_transform(1, 0, 0, x + 68, y);
-	shape(list, ink, { -15, -14, -5, -14, 15, 14, 10, 11, -6, -11, -10, -11 });
-	shape(list, ink, { 15, 14, 5, 14, -15, -14, -10, -11, 6, 11, 10, 11 });
-	shape(list, ink, { -15, 14, -3, 0, -1, 3, -10, 14 });
-	shape(list, ink, { 15, -14, 3, 0, 1, -3, 10, -14 });
-	list.pop_transform();
-	hui::ui::text(list, canvas.fonts.semibold, "@Mihawk9_9", x + 94, y + 8, 21, ink);
 }
 
 } // namespace ps5ui::maria

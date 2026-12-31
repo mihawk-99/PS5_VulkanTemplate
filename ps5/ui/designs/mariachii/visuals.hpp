@@ -25,11 +25,10 @@ struct Palette {
 };
 
 extern const std::array<Palette, 7> palettes;
-enum class Symbol { github, search, music, muted, settings, star, favorite, more, play, left, right, down, sort };
+enum class Symbol { search, music, muted, settings, star, favorite, more, play, left, right, down, sort };
 void logo(DrawList &list, float cx, float cy, float size, Color color);
 void avatar(DrawList &list, float cx, float cy, float size, float time);
 void symbol(DrawList &list, Symbol glyph, float cx, float cy, float size, Color color);
-void credits(Canvas &canvas, const Palette &theme, float x, float y);
 void decor(DrawList &list, const Palette &theme, float time, bool home);
 void race(DrawList &list, float time);
 void coast(DrawList &list, float time, Color accent);
