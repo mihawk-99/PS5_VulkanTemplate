@@ -1,0 +1,5 @@
+node_modules/
+.astro/
+public/catalogue/
+src/data.json
+dist/

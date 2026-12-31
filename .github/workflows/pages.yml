@@ -1,0 +1,71 @@
+name: Interface showcase
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+  SITE_BASE: /${{ github.event.repository.name }}/
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+        env:
+          CHROME: /usr/bin/google-chrome
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: website/dist
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: showcase-pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check whether the repository uses Actions for Pages
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>pages-error); then
+            echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          elif ! grep -q 'HTTP 404' pages-error; then
+            cat pages-error >&2
+            exit 1
+          fi
+      - if: steps.pages.outputs.mode != 'workflow'
+        run: echo "Built the site. To publish, select GitHub Actions in Settings → Pages and rerun." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/deploy-pages@v4
+        id: deployment
+        if: steps.pages.outputs.mode == 'workflow'

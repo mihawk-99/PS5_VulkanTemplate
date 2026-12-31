@@ -19,6 +19,7 @@
   <a href="#preview-on-linux"><strong>Preview&nbsp;on&nbsp;Linux</strong></a> &nbsp;·&nbsp;
   <a href="#make-a-homebrew">Create&nbsp;a&nbsp;title</a> &nbsp;·&nbsp;
   <a href="#quick-start">Build&nbsp;for&nbsp;PS5</a> &nbsp;·&nbsp;
+  <a href="website/README.md">Interactive&nbsp;showcase</a> &nbsp;·&nbsp;
   <a href="CATALOGUE.md">Visual&nbsp;catalogue</a> &nbsp;·&nbsp;
   <a href="#validation">Test&nbsp;results</a>
 </p>
@@ -246,6 +247,7 @@ On Linux, `./ps5v test --host full` passed all 46 cases. I also checked
 
 | Guide | What you’ll find |
 | --- | --- |
+| [Interactive showcase](website/README.md) | Compare themes, browse PS5 captures and configure a project in the browser |
 | [Visual catalogue](CATALOGUE.md) | PC renders, source, controls and Vulkan features |
 | [PS5 port](ps5/README.md) | Build tools, runtime, adding samples and console measurements |
 | [UI module](ps5/ui/README.md) | Components, patterns, data and design registration |

@@ -1,0 +1,78 @@
+---
+import data from '../data.json'
+import '@fontsource-variable/inter/index.css'
+import '../style.css'
+const {repo, themes, layouts, samples}=data
+const base=import.meta.env.BASE_URL.replace(/\/?$/, '/')
+const sections=['Layouts','Themes','Components','Samples']
+const icons={
+ heart:'M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 6l-1-1.2a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+ close:'M6 6l12 12M6 18 18 6',plus:'M12 4v16M4 12h16',right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',
+ copy:'M9 9h12v12H9zM5 15H3V3h12v2',expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
+ book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+ play:'M6 4l13 8-13 8Z',pause:'M8 5v14M16 5v14',arrow:'M6 18 18 6H7m11 0v11',
+ link:'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+ layout:'M3 4h18v16H3zM3 10h18M10 10v10',samples:'M12 2l10 5v10l-10 5-10-5V7ZM2 7l10 5 10-5m-10 5v10',
+ palette:'M21 12c0 3-2 4-5 4s-2 5-5 5a9 9 0 1 1 10-9ZM7 11h.2M10 7h.2M15 8h.2',
+ sliders:'M4 7h5m4 0h7M4 17h9m4 0h3M9 5h4v4H9zm4 10h4v4h-4z'
+}
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"/>
+ <meta name="viewport" content="width=device-width, initial-scale=1"/>
+ <meta name="description" content="Browse PS5 Vulkan Template layouts, compare themes, try UI components and configure a homebrew project."/>
+ <title>PS5 Vulkan Template · Interface gallery</title>
+ <link rel="icon" href={base+'mark.svg'}/>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+ {Object.entries(icons).map(([id,d])=><symbol id={'i-'+id} viewBox="0 0 24 24"><path d={d}/></symbol>)}
+</svg>
+<header>
+ <div class="wrap top">
+  <a href="#layouts" class="brand"><img src={base+'mark.svg'} width="39" height="29" alt=""/>PS5 Vulkan</a>
+  <nav>{sections.map(s=><a href={'#'+s.toLowerCase()}>{s}</a>)}</nav>
+  <div class="actions">
+   <a class="square" aria-label="Saved items" title="Saved items" href="#saved"><svg><use href="#i-heart"/></svg><b id="saved-count" hidden></b></a>
+   <a aria-label="GitHub repository" class="square github" href={repo}><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 1A11 11 0 0 0 8.5 22.4c.55.1.75-.23.75-.53v-2c-3.05.67-3.7-1.3-3.7-1.3-.5-1.26-1.22-1.59-1.22-1.59-1-.68.08-.67.08-.67 1.1.08 1.69 1.14 1.69 1.14.98 1.68 2.57 1.2 3.2.9.1-.71.39-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.43 0-1.2.43-2.18 1.14-2.95-.12-.28-.49-1.4.11-2.91 0 0 .93-.3 3.03 1.13a10.6 10.6 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.23 2.63.11 2.91a4.27 4.27 0 0 1 1.14 2.95c0 4.22-2.58 5.15-5.03 5.42.4.35.75 1.02.75 2.06v2.94c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg></a>
+   <button class="button light" id="new"><svg><use href="#i-plus"/></svg>New project</button>
+  </div>
+ </div>
+</header>
+<section class="hero" id="hero">
+ <img class="sky" fetchpriority="high" src={base+'summit.webp'} alt=""/>
+ <canvas id="embers" aria-hidden="true"></canvas>
+ <div class="wrap">
+  <div class="eyebrow">PlayStation 5 homebrew</div>
+  <h1>Vulkan <em>Template</em></h1>
+  <p>Explore {layouts.length} interface layouts, {themes.length} themes and {samples.length} Vulkan samples. <br/>Find a starting point for your PS5 project.</p>
+  <div class="actions">
+   <button id="demo" class="button hot"><svg fill="currentColor"><use href="#i-play"/></svg>Try live demo</button>
+   <a class="button glass" href={repo+'#readme'}><svg><use href="#i-book"/></svg>Documentation</a>
+  </div>
+  <button class="square glass" id="motion" aria-label="Pause animation" hidden><svg><use href="#i-pause"/></svg></button>
+ </div>
+</section>
+<main class="wrap" id="content"></main>
+<footer class="wrap">
+ <a href={repo} class="brand"><img width="28" height="22" src={base+'mark.svg'} alt=""/>PS5 Vulkan Template</a>
+ <a href={repo+'/blob/main/ps5/README.md#the-samples'}>Test results</a>
+ <a href={repo+'/releases'}>Releases</a>
+ <a href={repo+'/tree/main/website'}>Site source</a>
+ <a href={repo+'/blob/main/ps5/ASSETS.md'}>Assets</a>
+ <a href={base+'catalogue/GPL-3.0.txt'}>GPL-3.0+</a>
+ <a href={base+'catalogue/Inter-LICENSE.txt'}>Inter</a>
+ <small>Independent homebrew project · UI kit by <a href="https://github.com/blackbearreloaded/ps5-homebrew-ui">BlackBearReloaded</a></small>
+</footer>
+<dialog id="modal" aria-labelledby="heading"></dialog>
+<dialog id="notice" aria-labelledby="message"><h2 id="message">Save changes?</h2><p>Use these colours and settings when you come back to the playground in this tab.</p><div class="actions"><button class="button" data-answer="cancel">Cancel</button><button class="button hot" data-answer="apply">Apply</button></div></dialog>
+<div id="toast" role="status"></div>
+<noscript>Enable JavaScript for interactive previews or <a href={repo+'/blob/main/CATALOGUE.md'}>view the catalogue on GitHub</a>.</noscript>
+<script>
+ import '../app'
+</script>
+</body>
+</html>
