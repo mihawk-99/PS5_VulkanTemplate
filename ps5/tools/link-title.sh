@@ -55,6 +55,10 @@ QSSR_LINK_INPUTS=()
 QSSR_TOOL_ARGS=()
 QSSR_NULL_LIBRARIES=()
 QSSR_STAGED_FSELF=
+if [[ -n ${PSML_PRX:-} && ! -f $PSML_PRX ]]; then
+    echo "missing: $PSML_PRX (PSML_PRX)" >&2
+    exit 2
+fi
 psml_prx=${PSML_PRX:-$root/../PSSR-QSSR/libScePsmlMfsr2b.prx}
 if [[ ! -f $psml_prx && -f $vulkan/../PSSR-QSSR/libScePsmlMfsr2b.prx ]]; then
     psml_prx=$vulkan/../PSSR-QSSR/libScePsmlMfsr2b.prx

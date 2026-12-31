@@ -75,8 +75,10 @@ else()
 	set(app_root /app0)
 	set(surface_platform _DIRECT2DISPLAY)
 endif()
+# PS5_Vulkan's QSSR bridge, when it has it. It calls the console's kernel and AGC,
+# which the host reference build does not have.
 set(qssr_bridge_source)
-if(EXISTS "${PS5_VULKAN_DIR}/runtime/qssr/qssr_vulkan_bridge.cpp")
+if(NOT PS5_HOST_REFERENCE AND EXISTS "${PS5_VULKAN_DIR}/runtime/qssr/qssr_vulkan_bridge.cpp")
 	set(qssr_bridge_source "${PS5_VULKAN_DIR}/runtime/qssr/qssr_vulkan_bridge.cpp")
 endif()
 add_library(samples OBJECT
