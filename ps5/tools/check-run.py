@@ -145,9 +145,22 @@ def check(run_dir, samples, host=False, save=False, scripted=False):
         fetched = fetch([s for s in samples if results.get(s, ("",))[0] == "ok"], run_dir)
 
     rows, failed, cases = [], 0, []
-    if host and "ends: status 0" not in log:
+    if not budget or int(budget[1]) < 1:
         failed += 1
-        rows.append("Host did not exit cleanly")
+        rows.append('Missing frame budget')
+    timing = {}
+    current = None
+    for line in log.splitlines():
+        start = re.search(r"sample ([\w.]+): starts", line)
+        if start:
+            current = start[1]
+        values = re.search(r"timing: startup ([\d.]+) ms, steady ([\d.]+) fps, longest interval ([\d.]+) ms", line)
+        if current and values:
+            timing[current] = dict(zip(("startup_ms", "steady_fps", "longest_interval_ms"), map(float, values.groups())))
+    clean_exit = bool(re.search(r"ends: status 0\b", log))
+    if not clean_exit:
+        failed += 1
+        rows.append("Missing successful exit status")
     for sample in samples:
         status, detail = results.get(sample, ("missing", "no klog line"))
         problems = [] if status == "ok" else [f"{status}: {detail}"]
@@ -162,8 +175,10 @@ def check(run_dir, samples, host=False, save=False, scripted=False):
                 problems += more
         fps = re.search(r"([\d.]+) fps", detail)
         verdict = "PASS" if not problems else "FAIL"
-        failed += verdict == "FAIL"
-        cases.append(dict(id=sample, verdict=verdict, timing=detail, errors=problems, image=note))
+        if host and status == "FAILED" and re.search(r"(?:VK_)?ERROR_(?:EXTENSION|FEATURE)_NOT_PRESENT", detail):
+            verdict = "UNSUPPORTED"
+        failed += verdict != "PASS"
+        cases.append(dict(id=sample, verdict=verdict, timing=detail, errors=problems, image=note, pacing=timing.get(sample)))
         rows.append(f"{verdict}  {sample:<20} {fps.group(1) + ' fps' if fps else '':>11}  "
                     f"{'; '.join(problems) if problems else note}")
     lines = rows + [""]
@@ -173,7 +188,7 @@ def check(run_dir, samples, host=False, save=False, scripted=False):
     if driver_errors:
         failed += 1
         lines += ["driver error lines in klog:"] + [f"  {e}" for e in driver_errors[:10]]
-    lines.append(f"{len(samples) - sum(r.startswith('FAIL') for r in rows)} of {len(samples)} samples pass"
+    lines.append(f"{sum(c['verdict'] == 'PASS' for c in cases)} of {len(samples)} samples pass"
                  + ("" if not (crashes or driver_errors) else ", klog is not clean")
                  + ("" if host or source.name == "klog.log" else " (no klog capture: crash records and driver messages were not checked)"))
     if host and save and not failed:
@@ -187,7 +202,8 @@ def check(run_dir, samples, host=False, save=False, scripted=False):
     renderer = re.findall(r"renderer: (.+)", log)
     (run_dir / "results.json").write_text(json.dumps(dict(revision=revision, host=host,
         renderer=sorted(set(renderer)), klog=source.name == "klog.log", cases=cases,
-        passed=not failed, frames=int(budget[1]) if budget else None), indent=2) + "\n")
+        passed=not failed, clean_exit=clean_exit, crashes=len(crashes), driver_errors=len(driver_errors),
+        frames=int(budget[1]) if budget else None), indent=2) + "\n")
     text = "\n".join(lines)
     (run_dir / "summary.txt").write_text(text + "\n")
     print(text)

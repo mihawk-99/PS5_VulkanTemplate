@@ -30,6 +30,11 @@ def stage(build, app):
     stamp.write_text(fingerprint.hexdigest())
 
 
+def clear_captures(app, names):
+    for name in names:
+        (app/'screenshots'/(name+'.ppm')).unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--save', action='store_true')
@@ -53,8 +58,7 @@ def main():
     stage(build, app)
     out = ROOT/'klog'/datetime.datetime.now().strftime('host-%Y%m%d-%H%M%S-%f')
     out.mkdir(parents=True)
-    for name in names:
-        (app/'screenshots'/(name+'.ppm')).unlink(missing_ok=True)
+    clear_captures(app, names)
     plan = '\n'.join(script) + '\n'
     (out/'inputs.txt').write_text(plan)
     (app/'test-run.txt').write_text(plan)

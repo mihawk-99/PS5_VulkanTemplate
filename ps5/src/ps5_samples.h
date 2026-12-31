@@ -39,10 +39,7 @@ struct Ps5Variants {
 extern const Ps5Variants ps5Variants[];
 extern const size_t ps5VariantCount;
 
-/* Set for the whole of a test run (main.cpp): what a person chose earlier (the
- * title's theme) must not change a test's pictures. */
-
-/* What a test run's test-run.txt adds to a plain run (main.cpp reads it, and
+/* What a test run's test-run.txt adds to a plain run (run_config.cpp reads it, and
  * the launch deletes it): a scripted pad for the kit's programs ("press
  * <program> <frame> <action>", Kit::scripted in ps5/ui/kit.cpp), the music's beat in
  * seconds for programs that move with one ("beat 0.592"), a slow camera orbit

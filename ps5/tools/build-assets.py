@@ -33,7 +33,7 @@ ROOT = PS5.parent
 BUILD = Path(os.environ.get("PS5_BUILD_DIR", ROOT / "build/ps5"))
 CACHE = Path(os.environ.get("PS5_ASSET_CACHE", ROOT / "build/ps5"))
 DOWNLOADS = CACHE / "downloads"
-GENERATED = CACHE / "generated"
+GENERATED = BUILD / "generated"
 KIT = ROOT / ".deps" / "hui"
 
 
@@ -174,7 +174,7 @@ def notices_text(assets):
     return "\n".join(lines) + "\n"
 
 
-def write_notices():
+def markdown_notices():
     manifest = load_manifest()
     out = ["# Assets", "",
            "The assets the title ships, written from `ps5/assets.json` by",
@@ -189,7 +189,11 @@ def write_notices():
         if asset.get("changes"):
             title += f" ({asset['changes']})"
         out.append(f"| `{asset['path']}` | {title} | {asset['author']} | {asset['licence']} | {used} |")
-    (PS5 / "ASSETS.md").write_text("\n".join(out) + "\n")
+    return "\n".join(out) + "\n"
+
+
+def write_notices():
+    (PS5 / "ASSETS.md").write_text(markdown_notices())
     print(f"wrote {PS5 / 'ASSETS.md'}")
 
 

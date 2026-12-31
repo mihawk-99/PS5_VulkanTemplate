@@ -10,6 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+RESERVED = {'all', 'menu', 'full', 'start', 'themes', 'launcher', 'base'}
+
+
 def records(path):
     rows = json.loads(path.read_text())
     seen = set()
@@ -44,6 +47,10 @@ def generate(out, root=ROOT):
     declarations, entries, variants, cmake = [], [], [], []
     for p in programs:
         key = p['id']
+        if key in RESERVED:
+            raise ValueError(f'{key}: reserved program ID')
+        if not isinstance(p['menu'], bool) or not isinstance(p['shaders'], bool) or not p['features']:
+            raise ValueError(f'{key}: invalid menu, shaders or features')
         src = root / 'examples' / key / p['source']
         if not src.is_file() or src.parent != root / 'examples' / key or not re.fullmatch(r'\w+\.cpp', src.name):
             raise ValueError(f'invalid source {src}')
@@ -64,6 +71,9 @@ def generate(out, root=ROOT):
                 raise ValueError(f'{key}: missing SPIR-V')
             cmake.append(f'list(APPEND shader_dirs {key})')
         p['variants'] = [d['id'] for d in screens] if key == 'uikit' and not p.get('factory') else p.get('variants', [])
+        if len(set(p['variants'])) != len(p['variants']) or any(
+                not re.fullmatch('[a-z][a-z0-9_]*', v) for v in p['variants']):
+            raise ValueError(f'{key}: invalid variants')
         if p['variants']:
             variants.append('{' + q(key) + ', ' + q(' '.join(p['variants'])) + '}')
     write(out/'programs.inc', '\n'.join(declarations) + '\nconst Ps5Sample ps5Samples[] = {\n' +
@@ -72,7 +82,7 @@ def generate(out, root=ROOT):
     ids = [p['id'] for p in programs]
     cmake.append('set(PS5_SAMPLES ' + ' '.join(ids) + ')')
     menus = ['launcher'] if len(ids) > 1 else []
-    if 'uikit' in ids and len(ids) > 1 and screens:
+    if any(p['id'] == 'uikit' and not p.get('factory') for p in programs) and len(ids) > 1 and screens:
         menus.extend(['start', 'themes'])
     write(out/'catalogue.json', json.dumps(dict(programs=programs, menus=menus), indent=2))
     if screens:

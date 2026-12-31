@@ -2,7 +2,7 @@
 #
 # Configured with the payload SDK's toolchain (toolchain/prospero.cmake), as
 # PS5_Vulkan builds the CTS for the console. It compiles the base class, the
-# samples listed in src/samples.cpp (each in a namespace of its own), the
+# programs listed in programs.json (upstream examples in separate namespaces), the
 # launcher and the third-party code into objects, then tools/link-title.sh
 # links them with RADV and packages the title folder.
 #

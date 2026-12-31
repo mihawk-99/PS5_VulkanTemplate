@@ -38,7 +38,6 @@ SPDX-License-Identifier: MIT
 """
 
 import argparse
-import datetime
 import io
 import tempfile
 import catalogue
@@ -81,7 +80,7 @@ STARTERS = {False: ["examples/starter", "shaders/glsl/starter"], True: ["example
 TEMPLATE_DESIGNS = Path("ps5/ui/designs")
 
 
-def param_json(title_id, name, refresh, flexible_mib):
+def param_json(title_id, name, refresh, flexible_mib, date):
     label = re.sub(r"[^A-Z0-9]", "", name.upper())[:16].ljust(16, "0")
     param = {
         "ageLevel": {"default": 0},
@@ -102,7 +101,7 @@ def param_json(title_id, name, refresh, flexible_mib):
         "localizedParameters": {"defaultLanguage": "en-US", "en-US": {"titleName": name}},
         "masterVersion": "01.00",
         "pubtools": {
-            "creationDate": datetime.date.today().strftime("%Y-%m-%d 00:00:00"),
+            "creationDate": date + " 00:00:00",
             "loudnessSnd0": "-28.00",
             "toolVersion": "2.00",
         },
@@ -202,7 +201,7 @@ def screen_source(root, source, revision, name, pid):
 
 def program_id(name):
     word = re.sub(r"[^a-z0-9]", "", name.lower())
-    return word if word and word[0].isalpha() else "title" + word
+    return word if word and word[0].isalpha() and word not in catalogue.RESERVED | {'uikit'} else "title" + word
 
 
 def main():
@@ -281,9 +280,10 @@ def main():
     lock = foundation.record(ROOT, target, revision, ui)
     (target / "foundation.lock.json").write_text(json.dumps(lock, sort_keys=True, indent=2) + "\n")
 
-    # Its identity
+    # Tie source metadata to the template revision, including across calendar days.
+    date = subprocess.check_output(["git", "-C", ROOT, "show", "-s", "--format=%cs", revision], text=True).strip()
     (target / "ps5/sce_sys").mkdir(parents=True, exist_ok=True)
-    (target / "ps5/sce_sys/param.json").write_text(json.dumps(param_json(args.title_id, args.name, args.refresh, args.flexible_memory), indent=2) + "\n")
+    (target / "ps5/sce_sys/param.json").write_text(json.dumps(param_json(args.title_id, args.name, args.refresh, args.flexible_memory, date), indent=2) + "\n")
     icon(target / "ps5/sce_sys/icon0.png", args.name)
 
     # Its assets: the overlay's font and the starter's model, fetched or made at build time

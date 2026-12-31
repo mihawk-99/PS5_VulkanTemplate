@@ -5,7 +5,8 @@
     "category": "Library",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Cover shelf and actions",
+    "controls": "Cross opens details, Triangle favorites"
   },
   {
     "id": "paper",
@@ -13,7 +14,8 @@
     "category": "Library",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Filters and sort order",
+    "controls": "L2/R2 filter, Square sorts, Cross opens details"
   },
   {
     "id": "neon",
@@ -21,7 +23,8 @@
     "category": "Games",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Tracks and menus",
+    "controls": "D-pad selects a track, Cross confirms"
   },
   {
     "id": "editorial",
@@ -29,7 +32,8 @@
     "category": "Media",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Pages and type",
+    "controls": "D-pad scrolls, L2/R2 turn pages"
   },
   {
     "id": "carousel",
@@ -37,7 +41,8 @@
     "category": "Library",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Covers and selection",
+    "controls": "Spin with the left stick, Cross opens, Triangle favorites"
   },
   {
     "id": "radial",
@@ -45,7 +50,8 @@
     "category": "Games",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Slots and equipment",
+    "controls": "Aim with the left stick, Cross equips"
   },
   {
     "id": "hud",
@@ -53,7 +59,8 @@
     "category": "Games",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Abilities and objectives",
+    "controls": "D-pad selects abilities, Square heals, OPTIONS pauses"
   },
   {
     "id": "dashboard",
@@ -61,7 +68,8 @@
     "category": "Utilities",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Panels and readouts",
+    "controls": "D-pad moves, Cross expands a panel"
   },
   {
     "id": "player",
@@ -69,7 +77,8 @@
     "category": "Media",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Track list and transport",
+    "controls": "D-pad seeks five seconds, L2/R2 seek fifteen"
   },
   {
     "id": "keyboard",
@@ -77,7 +86,8 @@
     "category": "Setup",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Prompts and text",
+    "controls": "Cross types, Square deletes, L2 shifts, R2 finishes"
   },
   {
     "id": "constellation",
@@ -85,7 +95,8 @@
     "category": "Games",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Nodes and unlocks",
+    "controls": "D-pad moves, L2/R2 zoom, Cross unlocks, Triangle refunds"
   },
   {
     "id": "terminal",
@@ -93,7 +104,8 @@
     "category": "Utilities",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Commands and responses",
+    "controls": "D-pad navigates, Cross executes the highlighted command"
   },
   {
     "id": "store",
@@ -101,7 +113,8 @@
     "category": "Library",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Products and cart",
+    "controls": "L2/R2 filter, Cross chooses, Square opens the cart"
   },
   {
     "id": "trophies",
@@ -109,7 +122,8 @@
     "category": "Games",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Goals and badges",
+    "controls": "L2/R2 filter, Square sorts, Triangle earns a trophy"
   },
   {
     "id": "files",
@@ -117,7 +131,8 @@
     "category": "Utilities",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Folders and file actions",
+    "controls": "D-pad moves, Cross opens, Circle goes up"
   },
   {
     "id": "inventory",
@@ -125,7 +140,8 @@
     "category": "Games",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Items and slots",
+    "controls": "Cross picks up or equips, Circle puts back"
   },
   {
     "id": "boot",
@@ -133,7 +149,8 @@
     "category": "Setup",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Tips and transitions",
+    "controls": "D-pad browses tips, Cross confirms"
   },
   {
     "id": "settings",
@@ -141,7 +158,8 @@
     "category": "Setup",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Categories and values",
+    "controls": "L2/R2 change category, D-pad adjusts"
   },
   {
     "id": "themes",
@@ -149,7 +167,8 @@
     "category": "Setup",
     "origin": "kit",
     "starter": true,
-    "custom": "30 kit themes"
+    "custom": "30 kit themes",
+    "controls": "L2/R2 preview themes, Cross applies"
   },
   {
     "id": "components",
@@ -157,7 +176,8 @@
     "category": "Utilities",
     "origin": "kit",
     "starter": false,
-    "custom": "30 kit themes"
+    "custom": "30 kit themes",
+    "controls": "L2/R2 change page, OPTIONS changes theme"
   },
   {
     "id": "toolbox",
@@ -165,7 +185,8 @@
     "category": "Utilities",
     "origin": "kit",
     "starter": true,
-    "custom": "Content and controls"
+    "custom": "Tools and sound sets",
+    "controls": "On Sound, D-pad selects a cue, Cross plays, Square switches sets"
   },
   {
     "id": "mariachii",
@@ -180,7 +201,8 @@
       "designs/mariachii/icons.cpp",
       "designs/mariachii/race.cpp",
       "designs/mariachii/themes.cpp"
-    ]
+    ],
+    "controls": "L1/R1 switch tabs, Square opens details, Triangle favorites, OPTIONS previews palettes"
   },
   {
     "id": "atelier",
@@ -188,7 +210,8 @@
     "category": "Media",
     "origin": "template",
     "starter": true,
-    "custom": "Ink sets"
+    "custom": "Ink sets",
+    "controls": "D-pad browses, Cross enlarges, Square changes inks"
   },
   {
     "id": "orrery",
@@ -196,6 +219,7 @@
     "category": "Media",
     "origin": "template",
     "starter": true,
-    "custom": "Worlds and notes"
+    "custom": "Worlds and notes",
+    "controls": "D-pad selects a world, Cross toggles notes, Triangle bookmarks"
   }
 ]

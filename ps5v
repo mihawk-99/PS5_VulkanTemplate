@@ -26,6 +26,8 @@ test = commands.add_parser('test')
 test.add_argument('--host', action='store_true', required=True)
 test.add_argument('cases', nargs='*')
 args = parser.parse_args()
+programs = catalogue.records(root/'ps5/programs.json')
+gallery = any(p['id'] == 'uikit' and not p.get('factory') for p in programs)
 if args.command == 'doctor':
     missing = [c for c in 'cmake ninja clang clang++ curl zstd git flock'.split() if not shutil.which(c)]
     missing += [m for m in ('PIL', 'numpy') if not importlib.util.find_spec(m)]
@@ -40,13 +42,17 @@ if args.command == 'doctor':
 elif args.command == 'build':
     os.execv(tools/'build.sh', ['build.sh'])
 elif args.command == 'list':
-    for d in catalogue.designs():
+    for program in programs:
+        print(f"{program['id']:18} {program['title']}")
+    for d in catalogue.designs() if gallery else []:
         print(f"{d['category']:12} {d['name']:24} " + ('--ui ' + d['id'] if d['starter'] else 'gallery only'))
 else:
     if args.command == 'preview':
-        ids = [d['id'] for d in catalogue.designs()]
-        cases = ['uikit.' + args.screen if args.screen in ids else args.screen]
+        ids = [d['id'] for d in catalogue.designs()] if gallery else []
+        cases = ['uikit.' + args.screen if args.screen in ids and args.screen != 'themes' else args.screen]
         if args.state:
+            if not gallery:
+                sys.exit('pattern states require the Designs gallery')
             import json
             states = json.loads((root/'ps5/ui/states.json').read_text())
             if args.screen != 'uikit' or args.state not in states:

@@ -18,6 +18,7 @@
 
 #include "vulkanexamplebase.h"
 #include "ps5_samples.h"
+#include "patterns.hpp"
 
 #include "app/concept.hpp"
 #include "app/shell.hpp"
@@ -59,6 +60,7 @@ const hui::ui::Theme &active_theme();
 int active_theme_index();
 // False means the choice could not be saved and applies to this session only.
 bool set_active_theme(int index);
+std::string save_preference(const char *path, const std::string &value);
 
 // A row of controller hints (the DualSense glyph, then what it does) in a
 // theme's colours: dark or light caps to suit its page, labels in its muted
@@ -128,6 +130,30 @@ struct DesignInfo {
 	bool starter, local;
 };
 
+class Library
+{
+public:
+	enum Page { shelf, grid, controls, downloads, setup, pageCount };
+	enum State { ready, empty, loading, error, disabled, longText, missing, stateCount };
+	void prepare(Kit &kit);
+	bool update(const hui::InputFrame &input, hui::ui::Feedback &feedback);
+	void draw(hui::ui::Canvas &canvas, float dt, bool reducedMotion);
+	// The caller owns textures. Labels and IDs are copied.
+	void setPhotos(std::vector<Photo> collection);
+private:
+	std::vector<Photo> photos, demo;
+	bool supplied = false;
+	int control = 0, level = 5;
+	bool checked = true;
+	PhotoBrowser browser;
+	std::array<Transfer, 3> jobs{{ {Transfer::running, 0.43f}, {Transfer::paused, 0.72f}, {Transfer::failed, 0.19f} }};
+	Setup wizard;
+	hui::ui::PushButton button;
+	int page = shelf, state = ready, access = 0, job = 0, palette = 0;
+	bool saveFailed = false;
+	float age = 0;
+};
+
 class Gallery
 {
 public:
@@ -135,7 +161,7 @@ public:
 	void open(size_t index);
 	hui::ui::Event update(const hui::InputFrame &input, hui::ui::Feedback &feedback);
 	void draw(Kit &kit, const hui::app::Shell &shell, float dt);
-	size_t selection() const { return entries[focus].index; }
+	size_t selection() const { return entries[visible[focus]].index; }
 
 private:
 	struct Entry {
@@ -143,6 +169,12 @@ private:
 		uint32_t texture;
 	};
 	std::vector<Entry> entries;
+	std::vector<int> visible;
+	std::vector<std::string> categories{ "All" };
+	int filter = 0, lastPage = -1, loaded = 0;
+	bool inspect = false, exploring = false;
+	Library library;
+	void applyFilter(int group);
 	hui::gfx::DrawList scene;
 	int focus = 0;
 	float age = 0;

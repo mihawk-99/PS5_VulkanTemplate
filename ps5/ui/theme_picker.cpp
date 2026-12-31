@@ -61,7 +61,8 @@ public:
 		int next = focus;
 		const int count = (int)themes.size();
 		if (input.is_pressed(hui::Action::back)) {
-			done = true;
+			if (ps5.frameBudget) next = current;
+			else done = true;
 			feedback.play(Cue::back);
 		} else if (input.is_pressed(hui::Action::confirm)) {
 			saved = ps5ui::set_active_theme(focus);

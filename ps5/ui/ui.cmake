@@ -49,6 +49,7 @@ add_library(title_ui OBJECT
 	${design_sources}
 	${CMAKE_CURRENT_LIST_DIR}/kit.cpp
 	${CMAKE_CURRENT_LIST_DIR}/gallery.cpp
+	${CMAKE_CURRENT_LIST_DIR}/library.cpp
 	${CMAKE_CURRENT_LIST_DIR}/shell.cpp
 	${CMAKE_CURRENT_LIST_DIR}/landscape.cpp
 	${CMAKE_CURRENT_LIST_DIR}/sample_art.cpp

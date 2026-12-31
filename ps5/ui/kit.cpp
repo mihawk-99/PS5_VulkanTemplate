@@ -248,6 +248,16 @@ const hui::ui::Theme &active_theme()
 	return index >= 0 ? title_themes()[index] : hui::ui::default_theme();
 }
 
+std::string save_preference(const char *path, const std::string &value)
+{
+	if (ps5_run_config().frames) return {};
+	hui::save::ensure_directory(themeFolder);
+	chmod(themeFolder, 0777);
+	auto error = hui::save::write_atomic(path, value);
+	if (error.empty()) chmod(path, 0666);
+	return error;
+}
+
 bool set_active_theme(int index)
 {
 	const auto all = title_themes();
@@ -258,12 +268,7 @@ bool set_active_theme(int index)
 		return true; // the picker alone shows the scripted change
 	}
 	loadedTheme = index;
-	hui::save::ensure_directory(themeFolder);
-	chmod(themeFolder, 0777);
-	const std::string error = hui::save::write_atomic(themePath, std::string(all[index].id) + "\n");
-	if (error.empty()) {
-		chmod(themePath, 0666);
-	}
+	const auto error = save_preference(themePath, std::string(all[index].id) + "\n");
 	say("theme: %s%s%s", all[index].id, error.empty() ? "" : ", not saved: ", error.c_str());
 	return error.empty();
 }

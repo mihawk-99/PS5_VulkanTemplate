@@ -325,6 +325,7 @@ public:
 		 *  the frame rate after start-up, without the last frame's screenshot */
 		double halfwayTime = 0.0;
 		double lastFrameTime = 0.0;
+		double previousFrame = 0.0, longestInterval = 0.0;
 		/** @brief The launcher's own menu: ImGui windows of its own instead of the sample's overlay window */
 		bool ownOverlay = false;
 		/** @brief OPTIONS ends the sample, back to the menu; in a title with one program, it shows and hides the overlay */

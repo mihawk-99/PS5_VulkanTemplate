@@ -4,6 +4,7 @@
 #include "vulkanexamplebase.h"
 #include "ps5_samples.h"
 #include <chrono>
+#include <cstdlib>
 #include <memory>
 
 double now()
@@ -22,11 +23,28 @@ Result ps5_run_program(VulkanExampleBase *example, uint32_t frameBudget, const s
 		example->benchmark.active = frameBudget > 0;
 		example->ps5.frameBudget = frameBudget;
 		example->ps5.screenshotPath = capture;
+#if defined(PS5_HOST_REFERENCE)
+		static bool injected = false;
+		auto testFailure = [&](const char *at) {
+			const char *fault = std::getenv("PS5_TEST_FAIL_ONCE");
+			if (frameBudget && !injected && fault && std::string_view(fault) == at) {
+				injected = true;
+				throw std::runtime_error(std::string("test failure at ") + at);
+			}
+		};
+		testFailure("init");
+#endif
 		if (!example->initVulkan()) {
 			throw std::runtime_error("initVulkan failed");
 		}
 		say("renderer: %s", example->vulkanDevice->properties.deviceName);
+#if defined(PS5_HOST_REFERENCE)
+		testFailure("prepare");
+#endif
 		example->prepare();
+#if defined(PS5_HOST_REFERENCE)
+		testFailure("render");
+#endif
 		const double loopStart = now();
 		example->renderLoop();
 		const double end = now();
@@ -41,6 +59,10 @@ Result ps5_run_program(VulkanExampleBase *example, uint32_t frameBudget, const s
 			result.steadyFps = result.frames / (end - loopStart);
 		}
 		if (frameBudget && result.frames != frameBudget) throw std::runtime_error("incomplete frame budget");
+		if (frameBudget) {
+			say("timing: startup %.2f ms, steady %.1f fps, longest interval %.2f ms",
+				(loopStart - start) * 1000, result.steadyFps, times.longestInterval * 1000);
+		}
 		result.ok = true;
 	} catch (const std::exception &e) {
 		result.error = e.what();

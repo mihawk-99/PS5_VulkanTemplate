@@ -11,7 +11,7 @@
 namespace ps5ui {
 
 // Stable ids go in theme.txt. Positions are only for navigation in this title.
-// The Designs gallery continues to use the kit's own catalogue and ordering.
+// Designs persist their catalogue ID separately from the filtered display order.
 std::span<const hui::ui::Theme> title_themes();
 
 void masthead(hui::ui::Canvas &canvas, const hui::ui::Theme &page, const hui::ui::Theme &saved);

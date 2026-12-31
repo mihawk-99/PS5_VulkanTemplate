@@ -74,7 +74,10 @@ void VulkanExampleBase::ps5HandleInput()
 		const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 		if (ps5.framesDrawn == ps5.frameBudget / 2) {
 			ps5.halfwayTime = now;
+		} else if (ps5.halfwayTime > 0) {
+			ps5.longestInterval = std::max(ps5.longestInterval, now - ps5.previousFrame);
 		}
+		ps5.previousFrame = now;
 		if (ps5.framesDrawn + 1 == ps5.frameBudget) {
 			ps5.lastFrameTime = now;
 		}
